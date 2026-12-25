@@ -70,8 +70,10 @@
   const snackEl = document.getElementById("snack");
   const snackText = document.getElementById("snackText");
   const gTip = document.getElementById("gTip");
+  const resizeLeft = document.getElementById("resizeLeft");
   const resizeRight = document.getElementById("resizeRight");
   const resizeBottom = document.getElementById("resizeBottom");
+  const resizeCornerBL = document.getElementById("resizeCornerBL");
   const resizeCorner = document.getElementById("resizeCorner");
 
   // Material 3 Tooltip
@@ -1090,11 +1092,17 @@
   dragArea.addEventListener("mousedown", function (e) {
     if (e.button === 0) postHost({ type: "drag" });
   });
+  resizeLeft.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "resize", edge: "left" });
+  });
   resizeRight.addEventListener("mousedown", function (e) {
     if (e.button === 0) postHost({ type: "resize", edge: "right" });
   });
   resizeBottom.addEventListener("mousedown", function (e) {
     if (e.button === 0) postHost({ type: "resize", edge: "bottom" });
+  });
+  resizeCornerBL.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "resize", edge: "bl" });
   });
   resizeCorner.addEventListener("mousedown", function (e) {
     if (e.button === 0) postHost({ type: "resize", edge: "br" });

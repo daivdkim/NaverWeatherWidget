@@ -996,6 +996,16 @@ html, body {
 }
 
 /* Resize Grips */
+.resize-left {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  width: 6px;
+  bottom: 16px;
+  cursor: ew-resize;
+  z-index: 40;
+}
+
 .resize-right {
   position: fixed;
   top: 16px;
@@ -1014,6 +1024,16 @@ html, body {
   height: 6px;
   cursor: ns-resize;
   z-index: 40;
+}
+
+.resize-corner-bl {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nesw-resize;
+  z-index: 45;
 }
 
 .resize-corner {
