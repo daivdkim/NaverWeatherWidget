@@ -311,6 +311,19 @@ namespace NaverWeatherWidget
                         FetchWeatherAsync(req, false, true, false);
                     }
                 }
+                else if (type == "openOpenMeteo")
+                {
+                    try
+                    {
+                        ProcessStartInfo psi = new ProcessStartInfo("https://open-meteo.com/");
+                        psi.UseShellExecute = true;
+                        Process.Start(psi);
+                    }
+                    catch (Exception ex)
+                    {
+                        _app.Log("weather", "error open_openmeteo: " + ex.Message);
+                    }
+                }
                 else if (type == "openNaver" || type == "openWeb")
                 {
                     try
@@ -1496,7 +1509,7 @@ namespace NaverWeatherWidget
                     bool newHasCoords = false;
                     double newLat = 0, newLon = 0;
                     string newDisplayName = "";
-                    if (src == "openmeteo" && TryGetDoubleKey(wObj, "lat", out newLat) && TryGetDoubleKey(wObj, "lon", out newLon))
+                    if (src == "openmeteo" && req.HasCoords && TryGetDoubleKey(wObj, "lat", out newLat) && TryGetDoubleKey(wObj, "lon", out newLon))
                     {
                         newHasCoords = true;
                         newDisplayName = displayPlace;

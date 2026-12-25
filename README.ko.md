@@ -121,7 +121,7 @@ Default: 한국어 Windows `"서울"`, 그 외 `"Seoul"`
 Type: `Boolean`, `Number`, `Number`, `String`  
 Default: `false`, `0`, `0`, `""`
 
-Open-Meteo 자동완성 후보 선택 또는 쉼표 구분 검색 시 자동으로 저장되는 좌표 고정 필드입니다. 동명이인 도시(`Portland, ME` vs `Portland, OR` 등)가 재시작·새로고침 후에도 바뀌지 않게 유지하며, 네이버 날씨 지역으로 전환하면 자동으로 초기화됩니다.
+Open-Meteo 자동완성 드롭다운에서 **사용자가 도시를 직접 선택했을 때만** 자동으로 저장되는 좌표 고정 필드입니다. 임시 폴백으로 인해 국내 지역이 Open-Meteo에 영구 고정되는 것을 방지하면서, 동명이인 도시(`Portland, ME` vs `Portland, OR` 등)를 정확히 유지합니다. 네이버 날씨 지역으로 전환하거나 일반 텍스트로 검색하면 자동으로 초기화됩니다.
 
 #### `weather.x`, `weather.y`, `weather.w`, `weather.h`
 Type: `Number`  

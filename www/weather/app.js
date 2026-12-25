@@ -23,6 +23,7 @@
   const menuTopMostCheck = document.getElementById("menuTopMostCheck");
   const menuPosBottomRight = document.getElementById("menuPosBottomRight");
   const menuResetPos = document.getElementById("menuResetPos");
+  const menuOpenMeteo = document.getElementById("menuOpenMeteo");
   const menuExit = document.getElementById("menuExit");
   const lblPM10 = document.getElementById("lblPM10");
   const lblPM25 = document.getElementById("lblPM25");
@@ -391,6 +392,7 @@
     menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
     menuPosBottomRight.textContent = en ? "Snap to Bottom Right" : "우측 하단으로";
     menuResetPos.textContent = en ? "Center on Screen" : "화면 중앙으로";
+    if (menuOpenMeteo) menuOpenMeteo.textContent = en ? "Weather data by Open-Meteo.com" : "데이터 출처: Open-Meteo.com";
     menuExit.textContent = en ? "Hide" : "종료";
     moreBtn.dataset.tip = en ? "Options" : "옵션 보기";
     lblPM10.textContent = en ? "PM10" : "미세먼지";
@@ -919,6 +921,12 @@
     moreMenu.classList.add("hidden");
     postHost({ type: "resetPos" });
   });
+  if (menuOpenMeteo) {
+    menuOpenMeteo.addEventListener("click", function () {
+      moreMenu.classList.add("hidden");
+      postHost({ type: "openOpenMeteo" });
+    });
+  }
   menuExit.addEventListener("click", function () {
     moreMenu.classList.add("hidden");
     postHost({ type: "exit" });

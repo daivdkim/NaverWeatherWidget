@@ -121,7 +121,7 @@ Location query (Korean districts such as `"서울"` / `"강남구"` / `"부산"`
 Type: `Boolean`, `Number`, `Number`, `String`  
 Default: `false`, `0`, `0`, `""`
 
-Optional coordinate pinning managed automatically when you select an Open-Meteo city from the autocomplete dropdown or via comma disambiguation. Ensures duplicate city names (for example, `Portland, ME` vs. `Portland, OR`) remain exact across refreshes and restarts. Cleared automatically when switching back to a Naver Weather location.
+Optional coordinate pinning managed automatically **only when you explicitly select an Open-Meteo city from the autocomplete dropdown**. Ensures duplicate city names (for example, `Portland, ME` vs. `Portland, OR`) remain exact across refreshes and restarts without locking Korean locations to Open-Meteo after a temporary fallback. Cleared automatically when switching to a Naver Weather location or submitting a plain-text search.
 
 #### `weather.x`, `weather.y`, `weather.w`, `weather.h`
 Type: `Number`  
