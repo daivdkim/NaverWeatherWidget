@@ -1,11 +1,11 @@
 ![NaverWeatherWidget 로고](assets/logo.png)
 
 # NaverWeatherWidget
-> WinForms와 Microsoft Edge WebView2로 만든 가볍고 깔끔한 Windows 데스크톱 네이버 날씨 위젯.
+> WinForms와 Microsoft Edge WebView2로 만든 가볍고 깔끔한 Windows 데스크톱 날씨 위젯.
 
 [English](README.md) | 한국어
 
-NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초미세먼지·자외선·일출/일몰 배지, 10일 주간예보를 바탕화면에 깔끔하게 띄워주는 경량 위젯입니다. **한국(네이버 날씨)**과 **해외 전 세계 도시(Open-Meteo)**를 자동으로 전환해 지원하며, 한/영 언어 및 `°C`/`°F` 온도 단위 전환, 시스템 트레이 제어, 화면 가장자리 자석 스냅 기능을 제공합니다.
+NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초미세먼지·자외선·일출/일몰 배지, 10일 주간예보를 바탕화면에 깔끔하게 띄워주는 경량 위젯입니다. **한국(네이버 날씨·공식 기상청)**과 **해외 전 세계 도시(Open-Meteo)**를 지원하며, 영/한 언어 및 `°C`/`°F` 온도 단위 전환, 시스템 트레이 제어, 화면 가장자리 자석 스냅 기능을 제공합니다.
 
 <table>
   <tr>
@@ -19,12 +19,12 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases)에서 최신 포터블 `.zip` 파일을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.0.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
 
-실행하면 주 모니터 우측 하단 근처에 위젯이 나타나고 시스템 트레이 아이콘이 등록되며, 기본 지역(`서울`)의 날씨를 불러옵니다. 좌측 상단 지역명을 클릭하면 국내 시·구·동이나 해외 도시를 검색할 수 있으며, 자동완성 드롭다운(최대 5개, 주·국가 표시) 또는 `Portland, ME`·`London, CA`처럼 쉼표를 붙인 검색으로 동명이인 도시도 정확하게 선택할 수 있습니다.
+실행하면 주 모니터 우측 하단 근처에 위젯이 나타나고 시스템 트레이 아이콘이 등록되며, 기본 지역(`Seoul`, 최초 설치 시 영어 기본값)의 날씨를 불러옵니다. 좌측 상단 지역명을 클릭하면 국내 시·구·동이나 해외 도시를 검색할 수 있으며, 자동완성 드롭다운(최대 5개, 주·국가 표시) 또는 `Portland, ME`·`London, CA`처럼 쉼표를 붙인 검색으로 동명이인 도시도 정확하게 선택할 수 있습니다.
 
 ### 초기 설정 (Initial Configuration)
 
@@ -67,14 +67,14 @@ build.cmd
 개인 설정, 로그, WebView2 프로필이 제외된 깨끗한 배포용 `.zip`을 만들려면 아래 스크립트를 실행합니다:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.0
 ```
 
-실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.0.0-win-x64.zip`을 생성합니다. 이 파일을 GitHub Releases에 첨부하면 사용자가 빌드 없이 바로 실행할 수 있습니다.
+실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.0-win-x64.zip`을 생성합니다. 이 파일을 GitHub Releases에 첨부하면 사용자가 빌드 없이 바로 실행할 수 있습니다.
 
 ## 주요 기능 (Features)
 
-* **현재 날씨 카드**: 현재 기온, 어제 대비 기온 차, 체감온도, 습도, 풍향/풍속 및 자체 제작 SVG 날씨 아이콘 제공.
+* **현재 날씨 카드**: 현재 기온, 어제 대비 기온 차, 체감온도, 습도, 풍향/풍속 및 자체 제작 27종 스위스 플랫(Swiss Flat) SVG 날씨 아이콘 제공.
 * **상태 배지**: 미세먼지(PM10), 초미세먼지(PM2.5), 자외선(UV), 일출/일몰 색상 구분 배지.
 * **시간별 예보**: SVG 기온 곡선, 날짜 전환 색상 표시, 마우스 휠 가로 스크롤 및 창 크기 조절 시 자동 정렬.
 * **10일 주간예보**: 오전/오후 강수확률·아이콘과 두 자리 영하 기온까지 정렬되는 2열 레이아웃.
@@ -84,7 +84,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 * **한/영 전환**: `⋮` 메뉴 또는 트레이에서 즉시 전환. 영어 모드에서는 날씨 상태·풍향·항목명 번역과 한글 지역명 로마자 변환을 지원합니다.
 * **안전한 지역 변경 및 요청 보호**: 파싱 성공 전에는 기존 지역을 덮어쓰지 않고, 연속 입력은 큐로 처리합니다. 쿠키 세션을 유지하며 자동 갱신 10분 / 포커스 쿨다운 5분으로 차단 위험을 낮췄습니다.
 * **테두리 없는 둥근 카드 & 자석 스냅**: 화면 작업 영역 가장자리와 인접 위젯 창에 스냅되며, `Ctrl` 또는 `Shift`를 누른 채 드래그하면 스냅을 일시 해제합니다.
-* **시스템 트레이 & 컴팩트 리니어 설정 메뉴**: 위젯 `⋮` 메뉴에 Linear 스타일 드롭다운(`날씨 소스`, `온도 단위`, `언어`)과 `항상 위에 고정` 토글 스위치를 제공합니다. 시스템 트레이 메뉴에서 표시/숨김, Windows 시작 시 자동 실행, 위치 초기화 프리셋(우측 하단, 우측 상단, 화면 중앙)을 제어할 수 있습니다.
+* **시스템 트레이 & 컴팩트 리니어 설정 메뉴**: 위젯 `⋮` 메뉴에 Linear 스타일 드롭다운(`날씨 소스`, `온도 단위`, `언어`), `항상 위에 고정` 토글 스위치, 하단 푸터(`Open-Meteo.com ↗` 출처 링크 및 `숨기기` 버튼)를 제공합니다. 시스템 트레이 메뉴에서 표시/숨김, Windows 시작 시 자동 실행, 위치 초기화 프리셋(우측 하단, 우측 상단, 화면 중앙)을 제어할 수 있습니다.
 
 ## 설정 (Configuration)
 
@@ -175,6 +175,7 @@ Default: `true`
 - 릴리스: https://github.com/daivdkim/NaverWeatherWidget/releases
 - Microsoft Edge WebView2 Runtime: https://developer.microsoft.com/en-us/microsoft-edge/webview2/
 - Open-Meteo (전 세계 날씨·대기질 데이터): https://open-meteo.com/
+- 기상청 날씨누리 (공식 한국 날씨 데이터): https://www.weather.go.kr/
 
 ## 면책 조항 (Disclaimer)
 

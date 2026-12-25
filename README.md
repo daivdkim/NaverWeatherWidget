@@ -5,7 +5,7 @@
 
 English | [한국어](README.ko.md)
 
-NaverWeatherWidget displays current weather conditions, hourly temperature trends, air quality/UV/sunrise-sunset badges, and a 10-day weekly forecast right on your Windows desktop. It supports both **Korea (Naver Weather)** and **worldwide cities (Open-Meteo)** with automatic routing, switches cleanly between Korean/English and `°C`/`°F`, stays out of the way in the system tray, and snaps magnetically to screen edges.
+NaverWeatherWidget displays current weather conditions, hourly temperature trends, air quality/UV/sunrise-sunset badges, and a 10-day weekly forecast right on your Windows desktop. It supports both **Korea (Naver Weather & official KMA)** and **worldwide cities (Open-Meteo)** with automatic routing, switches cleanly between English/Korean and `°C`/`°F`, stays out of the way in the system tray, and snaps magnetically to screen edges.
 
 <table>
   <tr>
@@ -19,12 +19,12 @@ NaverWeatherWidget displays current weather conditions, hourly temperature trend
 Download the latest portable archive from [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases), extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.0.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
 
-On launch, the widget appears near the bottom-right corner of your primary monitor, adds an icon to the Windows system tray, and fetches weather for Seoul (`서울`). Click the location name at the top-left to search and switch to any Korean district or global city—an autocomplete dropdown lists up to 5 matching cities with state/region and country, and comma disambiguation (e.g., `Portland, ME`, `London, CA`) works when pressing `Enter` directly.
+On launch, the widget appears near the bottom-right corner of your primary monitor, adds an icon to the Windows system tray, and fetches weather for `Seoul` in English by default. Click the location name at the top-left to search and switch to any Korean district or global city—an autocomplete dropdown lists up to 5 matching cities with state/region and country, and comma disambiguation (e.g., `Portland, ME`, `London, CA`) works when pressing `Enter` directly.
 
 ### Initial Configuration
 
@@ -67,14 +67,14 @@ If any of the three WebView2 DLLs is missing from `bin\`, `build.cmd` automatica
 To produce a clean, distributable release archive without personal configuration, logs, or WebView2 profile data:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.0
 ```
 
-This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.0.0-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload this zip as a GitHub Release asset.
+This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.0-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload this zip as a GitHub Release asset.
 
 ## Features
 
-* **Current weather hero**: Temperature, comparison against yesterday, feels-like temperature, humidity, wind direction and speed, and crisp original SVG icons.
+* **Current weather hero**: Temperature, comparison against yesterday, feels-like temperature, humidity, wind direction and speed, and 27 original Swiss Flat SVG weather icons.
 * **Status badges**: Color-coded PM10, PM2.5, UV index, and sunrise/sunset pills.
 * **Scrollable hourly forecast**: SVG temperature curve with color-coded day transitions, mouse-wheel scrolling, and automatic horizontal alignment on resize.
 * **10-day weekly forecast**: Compact 2-column layout with AM/PM precipitation probabilities, icons, and aligned low/high temperatures.
@@ -84,7 +84,7 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
 * **Safe location switching & rate-limit friendly refresh**: Keeps the previous valid location until parsing succeeds, queues rapid location changes, maintains session cookies, and refreshes automatically every 10 minutes (5-minute focus cooldown).
 * **Borderless rounded card & magnetic snapping**: Draggable, resizable window that snaps to screen working-area edges and sibling widget windows (hold `Ctrl` or `Shift` to bypass snapping).
-* **System tray integration & compact Linear settings menu**: The `⋮` menu uses crisp Linear-style dropdown selects (`Weather source`, `Temperature unit`, `Language`) and an `Always on top` toggle switch. The tray menu adds show/hide, `Start with Windows`, and screen-relative position reset presets (Bottom Right, Top Right, Center Screen).
+* **System tray integration & compact Linear settings menu**: The `⋮` menu uses crisp Linear-style dropdown selects (`Weather source`, `Temperature unit`, `Language`), an `Always on top` toggle switch, and a footer with an `Open-Meteo.com ↗` attribution link and `Hide` action. The tray menu adds show/hide, `Start with Windows`, and screen-relative position reset presets (Bottom Right, Top Right, Center Screen).
 
 ## Configuration
 
@@ -175,6 +175,7 @@ If you'd like to contribute, please fork the repository and use a feature branch
 - Releases: https://github.com/daivdkim/NaverWeatherWidget/releases
 - Microsoft Edge WebView2 Runtime: https://developer.microsoft.com/en-us/microsoft-edge/webview2/
 - Open-Meteo (global weather & air quality data): https://open-meteo.com/
+- Korea Meteorological Administration (KMA Weather Nuri): https://www.weather.go.kr/
 
 ## Disclaimer
 

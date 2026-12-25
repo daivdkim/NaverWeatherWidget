@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -10,6 +11,11 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
+
+[assembly: AssemblyTitle("NaverWeatherWidget")]
+[assembly: AssemblyProduct("NaverWeatherWidget")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace NaverWeatherWidget
 {
@@ -51,7 +57,7 @@ namespace NaverWeatherWidget
     public class WeatherAppConfig
     {
         public string lang = "en"; // "en" | "ko"
-        public string provider = "auto"; // "auto" | "naver" | "openmeteo"
+        public string provider = "auto"; // "auto" | "naver" | "kma" | "openmeteo"
         public string unit = "c"; // "c" | "f"
         public WeatherConfig weather = new WeatherConfig();
     }
@@ -176,7 +182,7 @@ namespace NaverWeatherWidget
             }
             catch { }
             DevToolsEnabled = devTools;
-            Log("app", "start standalone weather root=" + RootDir + " devtools=" + DevToolsEnabled);
+            Log("app", "start standalone weather v1.1.0 root=" + RootDir + " devtools=" + DevToolsEnabled);
 
             _formIconObj = LoadAppIcon(SystemInformation.IconSize);
             _trayIconObj = LoadAppIcon(SystemInformation.SmallIconSize);
