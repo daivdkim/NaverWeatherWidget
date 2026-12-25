@@ -83,6 +83,14 @@ namespace NaverWeatherWidget
             m["Ulsan"] = "울산"; m["Jeju"] = "제주"; m["Sejong"] = "세종";
             m["Suwon"] = "수원"; m["Gwangmyeong"] = "광명"; m["Seongnam"] = "성남";
             m["Goyang"] = "고양"; m["Yongin"] = "용인"; m["Changwon"] = "창원";
+            m["Gangnam"] = "강남"; m["Cheongju"] = "청주"; m["Jeonju"] = "전주";
+            m["Pohang"] = "포항"; m["Gimhae"] = "김해"; m["Cheonan"] = "천안";
+            m["Chuncheon"] = "춘천"; m["Gangneung"] = "강릉"; m["Wonju"] = "원주";
+            m["Ansan"] = "안산"; m["Anyang"] = "안양"; m["Bucheon"] = "부천";
+            m["Hwaseong"] = "화성"; m["Pyeongtaek"] = "평택"; m["Namyangju"] = "남양주";
+            m["Paju"] = "파주"; m["Uijeongbu"] = "의정부"; m["Yeosu"] = "여수";
+            m["Mokpo"] = "목포"; m["Gyeongju"] = "경주"; m["Gimpo"] = "김포";
+            m["Siheung"] = "시흥"; m["Bundang"] = "분당"; m["Songdo"] = "송도";
             return m;
         }
 
@@ -357,7 +365,7 @@ namespace NaverWeatherWidget
                         }
                         else
                         {
-                            url = "https://search.naver.com/search.naver?where=nexearch&query=" + Uri.EscapeDataString(_app.Config.weather.place + " 날씨");
+                            url = "https://search.naver.com/search.naver?where=nexearch&query=" + Uri.EscapeDataString(MapKmaQuery(_app.Config.weather.place) + " 날씨");
                         }
                         ProcessStartInfo psi = new ProcessStartInfo(url);
                         psi.UseShellExecute = true;
@@ -751,20 +759,56 @@ namespace NaverWeatherWidget
             return "clear-day";
         }
 
+        private static bool TryMapKoreanCityEn(string place, out string koQuery)
+        {
+            koQuery = "";
+            string q = (place ?? "").Trim();
+            if (string.IsNullOrEmpty(q)) return false;
+            int commaIdx = q.IndexOf(',');
+            string head = q;
+            if (commaIdx > 0)
+            {
+                head = q.Substring(0, commaIdx).Trim();
+                string tail = q.Substring(commaIdx + 1).Trim();
+                if (!string.IsNullOrEmpty(tail)
+                    && !string.Equals(tail, "KR", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(tail, "Korea", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(tail, "South Korea", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(tail, "Republic of Korea", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+            string mapped;
+            if (KMA_EN_CITY_MAP.TryGetValue(head, out mapped))
+            {
+                koQuery = mapped;
+                return true;
+            }
+            return false;
+        }
+
         private static string MapKmaQuery(string place)
         {
             string q = (place ?? "").Trim();
             if (string.IsNullOrEmpty(q)) return "서울";
-            int commaIdx = q.IndexOf(',');
-            string head = (commaIdx > 0) ? q.Substring(0, commaIdx).Trim() : q;
             string mapped;
-            if (KMA_EN_CITY_MAP.TryGetValue(head, out mapped)) return mapped;
+            if (TryMapKoreanCityEn(q, out mapped)) return mapped;
             return q;
         }
 
-        private Dictionary<string, object> FetchKmaWeather(string place)
+        private Dictionary<string, object> FetchKmaWeather(string place, out bool koreaOnly, out bool notFound)
         {
+            koreaOnly = false;
+            notFound = false;
             string query = MapKmaQuery(place);
+            if (!ContainsHangul(query))
+            {
+                _app.Log("weather", "error kma_korea_only place=" + place);
+                koreaOnly = true;
+                notFound = true;
+                return null;
+            }
             string searchUrl = "https://www.weather.go.kr/w/renew2021/rest/main/place-search.do?query=" + Uri.EscapeDataString(query) + "&start=1&src=A2";
             string searchBody = HttpGetText(searchUrl, "application/json");
             if (string.IsNullOrEmpty(searchBody))
@@ -779,6 +823,7 @@ namespace NaverWeatherWidget
             if (arr == null || arr.Length == 0)
             {
                 _app.Log("weather", "error kma_no_place place=" + place);
+                notFound = true;
                 return null;
             }
 
@@ -1807,14 +1852,18 @@ namespace NaverWeatherWidget
                 try
                 {
                     Dictionary<string, object> wObj = null;
+                    bool kmaKoreaOnly = false;
+                    bool kmaNotFound = false;
 
                     if (prov == "naver")
                     {
-                        wObj = FetchNaverWeather(place);
+                        string naverQuery;
+                        if (!TryMapKoreanCityEn(place, out naverQuery)) naverQuery = place;
+                        wObj = FetchNaverWeather(naverQuery);
                     }
                     else if (prov == "kma")
                     {
-                        wObj = FetchKmaWeather(place);
+                        wObj = FetchKmaWeather(place, out kmaKoreaOnly, out kmaNotFound);
                     }
                     else if (prov == "openmeteo")
                     {
@@ -1822,10 +1871,34 @@ namespace NaverWeatherWidget
                     }
                     else
                     {
-                        if (!req.HasCoords && ContainsHangul(place))
+                        string koreanQuery = "";
+                        bool isKoreanQuery = false;
+                        if (!req.HasCoords)
                         {
-                            try { wObj = FetchNaverWeather(place); }
-                            catch (Exception ex) { _app.Log("weather", "warn naver_fallback: " + ex.Message); }
+                            if (ContainsHangul(place))
+                            {
+                                koreanQuery = place;
+                                isKoreanQuery = true;
+                            }
+                            else if (TryMapKoreanCityEn(place, out koreanQuery))
+                            {
+                                isKoreanQuery = true;
+                            }
+                        }
+
+                        if (isKoreanQuery)
+                        {
+                            try { wObj = FetchNaverWeather(koreanQuery); }
+                            catch (Exception ex) { _app.Log("weather", "warn auto_naver_fallback: " + ex.Message); }
+                            if (wObj == null)
+                            {
+                                try
+                                {
+                                    bool dummyKoOnly, dummyNotFound;
+                                    wObj = FetchKmaWeather(koreanQuery, out dummyKoOnly, out dummyNotFound);
+                                }
+                                catch (Exception ex) { _app.Log("weather", "warn auto_kma_fallback: " + ex.Message); }
+                            }
                             if (wObj == null)
                             {
                                 wObj = FetchOpenMeteoWeather(place, false, 0, 0, "");
@@ -1839,9 +1912,33 @@ namespace NaverWeatherWidget
 
                     if (wObj == null)
                     {
-                        if (!isAuto) PostToast(_app.Config.lang == "en" ? ("Weather not found (" + place + ")") : ("날씨 정보를 찾지 못했어요 (" + place + ")"), true);
+                        if (!isAuto)
+                        {
+                            bool enErr = (_app.Config.lang == "en");
+                            string errMsg;
+                            if (prov == "kma" && kmaKoreaOnly)
+                            {
+                                errMsg = enErr
+                                    ? ("KMA only supports South Korea (" + place + ")")
+                                    : ("기상청은 한국 지역만 지원해요 (" + place + ")");
+                            }
+                            else if (prov == "kma" && kmaNotFound)
+                            {
+                                errMsg = enErr
+                                    ? ("Not found in KMA · South Korea only (" + place + ")")
+                                    : ("기상청에서 찾지 못했어요 · 한국 지역만 지원해요 (" + place + ")");
+                            }
+                            else
+                            {
+                                errMsg = enErr
+                                    ? ("Weather not found (" + place + ")")
+                                    : ("날씨 정보를 찾지 못했어요 (" + place + ")");
+                            }
+                            PostToast(errMsg, true);
+                        }
                         return;
                     }
+                    wObj["place"] = place;
 
                     string displayPlace = TryGetString(wObj, "displayPlace");
                     string tempStr = TryGetString(wObj, "temp");

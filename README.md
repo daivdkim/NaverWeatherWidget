@@ -78,7 +78,7 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Status badges**: Color-coded PM10, PM2.5, UV index, and sunrise/sunset pills.
 * **Scrollable hourly forecast**: SVG temperature curve with color-coded day transitions, mouse-wheel scrolling, and automatic horizontal alignment on resize.
 * **10-day weekly forecast**: Compact 2-column layout with AM/PM precipitation probabilities, icons, and aligned low/high temperatures.
-* **3 weather providers (Korea + Global)**: `Auto` routes Korean locations to Naver Weather and global cities (or overseas Hangul names) to [Open-Meteo](https://open-meteo.com/). You can also pick **Naver**, **KMA** (official Korea Meteorological Administration `www.weather.go.kr`, no API key required), or **Open-Meteo** directly from the `⋮` menu or tray.
+* **3 weather providers (Korea + Global)**: `Auto` routes Korean locations (including mapped English names like `"Seoul"`, `"Busan"`, `"Jeju"`) through **Naver Weather → KMA → Open-Meteo**, and routes global cities (or overseas Hangul names) to [Open-Meteo](https://open-meteo.com/). You can also pick **Naver**, **KMA** (official Korea Meteorological Administration `www.weather.go.kr`, South Korea only, no API key required), or **Open-Meteo** directly from the `⋮` menu or tray.
 * **Global city autocomplete & disambiguation**: The Change Location popover offers a live dropdown (up to 5 candidates with state/region and country badge, keyboard `↑`/`↓`/`Enter` support), smart comma filtering (`Portland, ME`, `London, CA`, `London, UK`), and saved coordinates so duplicate city names stay pinned across refreshes.
 * **°C / °F temperature unit toggle**: Switch between Celsius and Fahrenheit instantly without re-fetching data (including temperature difference vs. yesterday and feels-like values).
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
@@ -101,9 +101,9 @@ Type: `String` (`"auto"` | `"naver"` | `"kma"` | `"openmeteo"`)
 Default: `"auto"`
 
 Selects the weather data source:
-- `"auto"`: Uses Naver Weather for Hangul queries and falls back to Open-Meteo if unavailable; uses Open-Meteo directly for non-Hangul global queries (e.g., `"New York"`, `"London"`, `"Tokyo"`).
+- `"auto"`: For Korean queries (Hangul or mapped English names like `"Seoul"`, `"Busan"`, `"Jeju"`), tries **Naver Weather → KMA → Open-Meteo** in order; routes non-Korean global cities directly to Open-Meteo (e.g., `"New York"`, `"London"`, `"Tokyo"`).
 - `"naver"`: Forces Naver Weather.
-- `"kma"`: Forces the official Korea Meteorological Administration (`www.weather.go.kr`) forecast (1-hour XML + 10-day forecast + current AQ, no API key required).
+- `"kma"`: Forces the official Korea Meteorological Administration (`www.weather.go.kr`) forecast (South Korea only, 1-hour XML + 10-day forecast + current AQ, no API key required).
 - `"openmeteo"`: Forces Open-Meteo worldwide.
 
 #### `unit`

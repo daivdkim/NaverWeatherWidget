@@ -950,6 +950,8 @@ html, body {
   bottom: 14px;
   transform: translateX(-50%) translateY(0);
   z-index: 150;
+  max-width: calc(100% - 28px);
+  text-align: center;
   padding: 7px 14px;
   border-radius: 6px;
   background: #303134;
