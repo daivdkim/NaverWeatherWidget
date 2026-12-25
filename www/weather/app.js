@@ -1,0 +1,829 @@
+(function () {
+  "use strict";
+
+  const wv = window.chrome && window.chrome.webview;
+  function postHost(msg) {
+    if (wv) wv.postMessage(msg);
+  }
+
+  // DOM refs
+  const placeBtn = document.getElementById("placeBtn");
+  const placeName = document.getElementById("placeName");
+  const dragArea = document.getElementById("dragArea");
+  const moreBtn = document.getElementById("moreBtn");
+  const moreMenu = document.getElementById("moreMenu");
+  const menuRefresh = document.getElementById("menuRefresh");
+  const menuPlace = document.getElementById("menuPlace");
+  const menuOpenNaver = document.getElementById("menuOpenNaver");
+  const menuLang = document.getElementById("menuLang");
+  const menuTopMost = document.getElementById("menuTopMost");
+  const menuTopMostLabel = document.getElementById("menuTopMostLabel");
+  const menuTopMostCheck = document.getElementById("menuTopMostCheck");
+  const menuPosBottomRight = document.getElementById("menuPosBottomRight");
+  const menuResetPos = document.getElementById("menuResetPos");
+  const menuExit = document.getElementById("menuExit");
+  const lblPM10 = document.getElementById("lblPM10");
+  const lblPM25 = document.getElementById("lblPM25");
+  const lblUV = document.getElementById("lblUV");
+  const hourlyTitle = document.getElementById("hourlyTitle");
+  const weeklyTitle = document.getElementById("weeklyTitle");
+  const placePopTitle = document.getElementById("placePopTitle");
+
+  const curIcon = document.getElementById("curIcon");
+  const curTemp = document.getElementById("curTemp");
+  const condLine = document.getElementById("condLine");
+  const metaLine = document.getElementById("metaLine");
+
+  const badgePM10 = document.getElementById("badgePM10");
+  const valPM10 = document.getElementById("valPM10");
+  const badgePM25 = document.getElementById("badgePM25");
+  const valPM25 = document.getElementById("valPM25");
+  const badgeUV = document.getElementById("badgeUV");
+  const valUV = document.getElementById("valUV");
+  const lblSun = document.getElementById("lblSun");
+  const valSun = document.getElementById("valSun");
+
+  const hourlyViewport = document.getElementById("hourlyViewport");
+  const hourlyTrack = document.getElementById("hourlyTrack");
+  const hourlyPrev = document.getElementById("hourlyPrev");
+  const hourlyNext = document.getElementById("hourlyNext");
+  const weeklyGrid = document.getElementById("weeklyGrid");
+
+  const backdrop = document.getElementById("backdrop");
+  const placePopover = document.getElementById("placePopover");
+  const placeCloseX = document.getElementById("placeCloseX");
+  const placeInput = document.getElementById("placeInput");
+  const placeCancelBtn = document.getElementById("placeCancelBtn");
+  const placeSaveBtn = document.getElementById("placeSaveBtn");
+
+  const snackEl = document.getElementById("snack");
+  const snackText = document.getElementById("snackText");
+  const gTip = document.getElementById("gTip");
+  const resizeRight = document.getElementById("resizeRight");
+  const resizeBottom = document.getElementById("resizeBottom");
+  const resizeCorner = document.getElementById("resizeCorner");
+
+  // Material 3 Tooltip
+  let tipTimer = null;
+  let tipTarget = null;
+  function hideTip() {
+    if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+    tipTarget = null;
+    gTip.classList.remove("show");
+    gTip.setAttribute("aria-hidden", "true");
+  }
+  function showTipFor(el) {
+    const text = el && el.dataset && el.dataset.tip;
+    if (!text) return;
+    gTip.textContent = text;
+    gTip.classList.add("show");
+    gTip.setAttribute("aria-hidden", "false");
+    const r = el.getBoundingClientRect();
+    const tw = gTip.offsetWidth;
+    const th = gTip.offsetHeight;
+    let left = Math.round(r.left + r.width / 2 - tw / 2);
+    left = Math.max(8, Math.min(window.innerWidth - tw - 8, left));
+    let top = Math.round(r.bottom + 6);
+    if (top + th > window.innerHeight - 6) top = Math.round(r.top - th - 6);
+    gTip.style.left = left + "px";
+    gTip.style.top = top + "px";
+  }
+  document.addEventListener("mouseover", function (e) {
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el || tipTarget === el) return;
+    hideTip();
+    tipTarget = el;
+    tipTimer = setTimeout(function () {
+      if (tipTarget === el) showTipFor(el);
+    }, 300);
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (!tipTarget) return;
+    if (!e.relatedTarget || !tipTarget.contains(e.relatedTarget)) hideTip();
+  });
+  document.addEventListener("mousedown", hideTip);
+  document.addEventListener("keydown", hideTip);
+
+  // State & i18n
+  let lang = "ko";
+  function isEn() { return lang === "en"; }
+  let currentPlace = "서울";
+  const ICON_MAP = {
+    wt1: "clear-day",
+    wt2: "clear-night",
+    wt3: "partly-cloudy-day",
+    wt4: "partly-cloudy-night",
+    wt5: "mostly-cloudy-day",
+    wt6: "mostly-cloudy-night",
+    wt7: "overcast",
+    wt8: "drizzle",
+    wt9: "rain",
+    wt10: "heavy-rain",
+    wt11: "light-snow",
+    wt12: "snow",
+    wt13: "snow",
+    wt14: "sleet",
+    wt15: "rain-day",
+    wt16: "snow",
+    wt17: "fog-day",
+    wt18: "thunderstorm",
+    wt19: "hail",
+    wt20: "dust-day",
+    wt21: "sleet",
+    wt22: "rain-day",
+    wt23: "snow-day",
+    wt24: "sleet-day",
+    wt25: "partly-cloudy-day",
+    wt26: "thunderstorm-day",
+    wt27: "rain-day",
+    wt28: "snow-day",
+    wt29: "rain-day",
+    wt30: "snow-day",
+    wt31: "rain-night",
+    wt32: "snow-night",
+    wt33: "sleet-night",
+    wt34: "partly-cloudy-night",
+    wt35: "thunderstorm-night",
+    wt36: "rain-night",
+    wt37: "snow-night",
+    wt38: "rain-night",
+    wt39: "snow-night",
+    wt40: "fog-night",
+    wt41: "dust-night",
+    wt42: "rain-night"
+  };
+  function resolveIconSrc(code) {
+    const key = String(code || "").trim();
+    return "assets/icons/" + (ICON_MAP[key] || "overcast") + ".svg";
+  }
+  let lastWeatherData = null;
+  let placeOpen = false;
+  let placeComposing = false;
+  let snackTimer = null;
+  let lastAutoRefreshAt = 0;
+  let lastHourlyData = [];
+  let lastRenderedPlace = "";
+  let resizeTimer = null;
+
+  function translateCond(s) {
+    const raw = (s || "").trim();
+    if (!isEn() || !raw) return raw || "-";
+    const map = {
+      "맑음": "Clear",
+      "구름많음": "Mostly Cloudy",
+      "구름조금": "Partly Cloudy",
+      "흐림": "Cloudy",
+      "비": "Rain",
+      "눈": "Snow",
+      "소나기": "Showers",
+      "비/눈": "Rain/Snow",
+      "눈/비": "Snow/Rain",
+      "진눈깨비": "Sleet",
+      "천둥번개": "Thunderstorm",
+      "안개": "Fog",
+      "황사": "Yellow Dust",
+      "흐리고 비": "Cloudy & Rain",
+      "흐리고 눈": "Cloudy & Snow",
+      "구름많고 비": "Cloudy & Rain",
+      "구름많고 눈": "Cloudy & Snow",
+      "가끔 비": "Occasional Rain",
+      "가끔 눈": "Occasional Snow",
+      "한때 비": "Brief Rain",
+      "한때 눈": "Brief Snow",
+      "흐리고 한때 비": "Brief Rain",
+      "흐리고 가끔 비": "Occasional Rain",
+      "흐리고 비/눈": "Rain/Snow",
+      "구름많고 비/눈": "Rain/Snow",
+      "소낙눈": "Snow Showers",
+      "약한 비": "Light Rain",
+      "약한 눈": "Light Snow"
+    };
+    if (map[raw]) return map[raw];
+    return raw
+      .replace(/흐리고/g, "Cloudy,")
+      .replace(/구름많고/g, "Cloudy,")
+      .replace(/가끔/g, "Light")
+      .replace(/한때/g, "Brief")
+      .replace(/비\/눈/g, "Rain/Snow")
+      .replace(/맑음/g, "Clear")
+      .replace(/흐림/g, "Cloudy")
+      .replace(/소나기/g, "Showers")
+      .replace(/비/g, "Rain")
+      .replace(/눈/g, "Snow")
+      .replace(/안개/g, "Fog");
+  }
+
+  function translateWindDir(s) {
+    const raw = (s || "").trim();
+    if (!isEn() || !raw) return raw;
+    const map = {
+      "북풍": "N", "북북동풍": "NNE", "북동풍": "NE", "동북동풍": "ENE",
+      "동풍": "E", "동남동풍": "ESE", "남동풍": "SE", "남남동풍": "SSE",
+      "남풍": "S", "남남서풍": "SSW", "남서풍": "SW", "서남서풍": "WSW",
+      "서풍": "W", "서북서풍": "WNW", "북서풍": "NW", "북북서풍": "NNW"
+    };
+    return map[raw] || raw;
+  }
+
+  function translateAqVal(s) {
+    const raw = (s || "").trim();
+    if (!isEn() || !raw) return raw || "-";
+    const map = {
+      "좋음": "Good", "보통": "Fair", "한때나쁨": "Sensitive",
+      "나쁨": "Bad", "매우나쁨": "Very Bad",
+      "낮음": "Low", "높음": "High", "매우높음": "Very High", "위험": "Extreme"
+    };
+    return map[raw] || raw;
+  }
+
+  function translateSunTitle(s) {
+    const raw = (s || "").trim();
+    if (!isEn()) return raw || "일출";
+    if (raw === "일몰") return "Sunset";
+    return "Sunrise";
+  }
+
+  function translateHourlyLabel(s) {
+    const raw = (s || "").trim();
+    if (!isEn()) return raw;
+    if (raw === "내일") return "Tmrw";
+    if (raw === "모레") return "Day 2";
+    const m = /^(\d{1,2})시$/.exec(raw);
+    if (m) return m[1] + "h";
+    return raw;
+  }
+
+  function translateWeeklyDay(s) {
+    const raw = (s || "").trim();
+    if (!isEn()) return raw;
+    const map = {
+      "오늘": "Today", "내일": "Tmrw",
+      "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat"
+    };
+    return map[raw] || raw;
+  }
+
+  const RR_INI = ["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"];
+  const RR_MED = ["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"];
+  const RR_FIN = ["","k","k","k","n","n","n","t","l","k","m","l","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
+  const PLACE_EXACT = {
+    "서울특별시": "Seoul", "서울시": "Seoul", "서울": "Seoul",
+    "부산광역시": "Busan", "부산시": "Busan", "부산": "Busan",
+    "인천광역시": "Incheon", "인천시": "Incheon", "인천": "Incheon",
+    "대구광역시": "Daegu", "대구시": "Daegu", "대구": "Daegu",
+    "대전광역시": "Daejeon", "대전시": "Daejeon", "대전": "Daejeon",
+    "광주광역시": "Gwangju", "광주시": "Gwangju",
+    "울산광역시": "Ulsan", "울산시": "Ulsan", "울산": "Ulsan",
+    "세종특별자치시": "Sejong", "세종시": "Sejong", "세종": "Sejong",
+    "제주특별자치도": "Jeju", "제주도": "Jeju", "제주": "Jeju",
+    "경기도": "Gyeonggi-do", "강원특별자치도": "Gangwon-do", "강원도": "Gangwon-do",
+    "충청북도": "Chungbuk", "충청남도": "Chungnam",
+    "전북특별자치도": "Jeonbuk", "전라북도": "Jeonbuk", "전라남도": "Jeonnam",
+    "경상북도": "Gyeongbuk", "경상남도": "Gyeongnam"
+  };
+  const ADMIN_SUFFIX = {
+    "시": "-si", "구": "-gu", "군": "-gun", "동": "-dong",
+    "읍": "-eup", "면": "-myeon", "리": "-ri", "가": "-ga", "로": "-ro"
+  };
+
+  function romanizeHangul(str) {
+    let out = "";
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const s = code - 0xAC00;
+        const ini = Math.floor(s / 588);
+        const med = Math.floor((s % 588) / 28);
+        const fin = s % 28;
+        out += RR_INI[ini] + RR_MED[med] + RR_FIN[fin];
+      } else {
+        out += str[i];
+      }
+    }
+    return out;
+  }
+
+  function romanizeKoToken(tok) {
+    if (PLACE_EXACT[tok]) return PLACE_EXACT[tok];
+    if (!/[\uAC00-\uD7A3]/.test(tok)) return tok;
+    const last = tok[tok.length - 1];
+    let suffix = "";
+    let stem = tok;
+    if (tok.length >= 2 && ADMIN_SUFFIX[last]) {
+      stem = tok.slice(0, -1);
+      suffix = ADMIN_SUFFIX[last];
+    }
+    const rom = romanizeHangul(stem);
+    const cap = rom ? (rom.charAt(0).toUpperCase() + rom.slice(1)) : rom;
+    return cap + suffix;
+  }
+
+  function translatePlace(raw) {
+    const s = (raw || "").trim();
+    if (!isEn() || !s) return s;
+    return s.split(/\s+/).map(romanizeKoToken).join(" ");
+  }
+
+  function applyI18n() {
+    const en = isEn();
+    document.documentElement.lang = en ? "en" : "ko";
+    document.title = en ? "Naver Weather" : "네이버 날씨";
+    menuRefresh.textContent = en ? "Refresh" : "새로고침";
+    menuPlace.textContent = en ? "Change Location" : "지역 변경";
+    menuOpenNaver.textContent = en ? "Open Naver Weather" : "네이버 날씨 열기";
+    menuLang.textContent = en ? "언어: 한국어" : "Language: English";
+    menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
+    menuPosBottomRight.textContent = en ? "Snap to Bottom Right" : "우측 하단으로";
+    menuResetPos.textContent = en ? "Center on Screen" : "화면 중앙으로";
+    menuExit.textContent = en ? "Hide" : "종료";
+    moreBtn.dataset.tip = en ? "Options" : "옵션 보기";
+    lblPM10.textContent = en ? "PM10" : "미세먼지";
+    lblPM25.textContent = en ? "PM2.5" : "초미세먼지";
+    lblUV.textContent = en ? "UV" : "자외선";
+    hourlyTitle.textContent = en ? "Hourly Forecast" : "시간별 예보";
+    weeklyTitle.textContent = en ? "Weekly Forecast" : "주간예보";
+    placePopTitle.textContent = en ? "Change Location" : "지역 변경";
+    placeInput.placeholder = en ? "e.g., Seoul, 강남구, 부산" : "예: 서울, 강남구, 부산";
+    placeCancelBtn.textContent = en ? "Cancel" : "취소";
+    placeSaveBtn.textContent = en ? "Apply" : "적용";
+  }
+
+  function showToast(text, isError, ms) {
+    if (snackTimer) clearTimeout(snackTimer);
+    snackText.textContent = text;
+    snackEl.classList.toggle("error", !!isError);
+    snackEl.classList.remove("hidden");
+    snackTimer = setTimeout(function () {
+      snackEl.classList.add("hidden");
+    }, ms || 2600);
+  }
+
+  function aqClass(val) {
+    const s = (val || "").trim();
+    if (/^(좋음|낮음)/.test(s)) return "aq-good";
+    if (/^보통/.test(s)) return "aq-normal";
+    if (/^한때/.test(s)) return "aq-mid";
+    if (/^(나쁨|높음)/.test(s)) return "aq-bad";
+    if (/^(매우|위험)/.test(s)) return "aq-worst";
+    return "aq-none";
+  }
+
+  function setBadge(el, valEl, val, liveLevel) {
+    let cls = "";
+    if (liveLevel && /^level[0-4]$/.test(liveLevel)) {
+      cls = liveLevel === "level0" ? "aq-none" : ("aq-" + liveLevel);
+    } else {
+      cls = aqClass(val);
+    }
+    el.className = "aq-pill " + cls;
+    valEl.textContent = translateAqVal(val);
+  }
+
+  function escHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updateScrollArrows() {
+    const maxScroll = Math.max(0, hourlyViewport.scrollWidth - hourlyViewport.clientWidth);
+    hourlyPrev.classList.toggle("hidden", hourlyViewport.scrollLeft <= 2);
+    hourlyNext.classList.toggle("hidden", maxScroll <= 2 || hourlyViewport.scrollLeft >= maxScroll - 2);
+  }
+
+  function renderHourly(hourly, preserveScroll) {
+    const prevLeft = preserveScroll ? hourlyViewport.scrollLeft : 0;
+    hourlyTrack.innerHTML = "";
+    if (!Array.isArray(hourly) || hourly.length === 0) {
+      hourlyTrack.style.width = "100%";
+      updateScrollArrows();
+      return;
+    }
+
+    const viewW = Math.max(460, hourlyViewport.clientWidth || 488);
+    const stepX = Math.max(38, Math.floor((viewW / 12) * 10) / 10);
+    const padLeft = stepX / 2;
+    const totalW = Math.max(viewW, hourly.length * stepX);
+    hourlyTrack.style.width = totalW + "px";
+
+    const temps = hourly.map(function (h) { return Number(h.temp); });
+    const mx = Math.max.apply(null, temps);
+    const mn = Math.min.apply(null, temps);
+    const rg = Math.max(1, mx - mn);
+
+    const dayColors = ["#737373", "#7A59F1", "#45C1E0", "#45C1E0"];
+    let dayIdx = 0;
+    const dayIxArr = [];
+    for (let i = 0; i < hourly.length; i++) {
+      if (!/시$/.test(hourly[i].label || "")) dayIdx++;
+      dayIxArr.push(dayIdx);
+    }
+
+    const pts = hourly.map(function (h, i) {
+      const x = padLeft + i * stepX;
+      const y = 22 + 16 * (mx - Number(h.temp)) / rg;
+      return { x: x, y: y };
+    });
+
+    // SVG polyline + drop lines + dots
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "hourly-svg");
+    svg.setAttribute("width", String(totalW));
+    svg.setAttribute("height", "68");
+    svg.setAttribute("viewBox", "0 0 " + totalW + " 68");
+
+    let d = "M 0 " + pts[0].y.toFixed(1);
+    for (let i = 0; i < pts.length; i++) {
+      d += " L " + pts[i].x.toFixed(1) + " " + pts[i].y.toFixed(1);
+    }
+    d += " L " + totalW + " " + pts[pts.length - 1].y.toFixed(1);
+
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#CFD5DD");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("stroke-linecap", "round");
+    svg.appendChild(path);
+
+    for (let i = 0; i < pts.length; i++) {
+      const isDayChange = i > 0 && dayIxArr[i] !== dayIxArr[i - 1];
+      const dc = dayColors[Math.min(3, dayIxArr[i])];
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", pts[i].x.toFixed(1));
+      line.setAttribute("y1", (pts[i].y + 3).toFixed(1));
+      line.setAttribute("x2", pts[i].x.toFixed(1));
+      line.setAttribute("y2", "66");
+      line.setAttribute("stroke", isDayChange ? dc : "#E5E9EF");
+      line.setAttribute("stroke-width", "1");
+      svg.appendChild(line);
+
+      const dot = document.createElementNS(svgNS, "circle");
+      dot.setAttribute("cx", pts[i].x.toFixed(1));
+      dot.setAttribute("cy", pts[i].y.toFixed(1));
+      dot.setAttribute("r", isDayChange ? "3.8" : "2.8");
+      dot.setAttribute("fill", isDayChange ? dc : "#E2E6EB");
+      svg.appendChild(dot);
+    }
+
+    hourlyTrack.appendChild(svg);
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < hourly.length; i++) {
+      const h = hourly[i];
+      const dc = dayColors[Math.min(3, dayIxArr[i])];
+      const item = document.createElement("div");
+      item.className = "hourly-item";
+      item.style.left = (i * stepX) + "px";
+      item.style.width = stepX + "px";
+
+      const tEl = document.createElement("div");
+      tEl.className = "h-temp";
+      tEl.style.width = stepX + "px";
+      tEl.style.top = Math.max(0, Math.round(pts[i].y - 19)) + "px";
+      tEl.textContent = h.temp + "°";
+      item.appendChild(tEl);
+
+      const img = document.createElement("img");
+      img.className = "h-icon";
+      img.style.left = Math.round((stepX - 25) / 2) + "px";
+      img.src = resolveIconSrc(h.icon);
+      img.alt = "";
+      item.appendChild(img);
+
+      const lbl = document.createElement("div");
+      const dispLbl = translateHourlyLabel(h.label || "");
+      const isBadge = !/^\d/.test(h.label || "");
+      lbl.className = "h-label" + (isBadge ? " badge" : "");
+      if (isBadge) {
+        lbl.style.left = Math.round(stepX / 2) + "px";
+      } else {
+        lbl.style.width = stepX + "px";
+      }
+      lbl.style.color = dc;
+      lbl.textContent = dispLbl;
+      item.appendChild(lbl);
+
+      frag.appendChild(item);
+    }
+    hourlyTrack.appendChild(frag);
+    hourlyViewport.scrollLeft = prevLeft;
+    requestAnimationFrame(updateScrollArrows);
+  }
+
+  function renderWeekly(weekly) {
+    weeklyGrid.innerHTML = "";
+    if (!Array.isArray(weekly) || weekly.length === 0) return;
+
+    const frag = document.createDocumentFragment();
+    const count = Math.min(10, weekly.length);
+    // Naver Weather 2-column order: left col = index 0,2,4,6,8; right col = 1,3,5,7,9
+    // CSS grid flows row by row automatically!
+    for (let k = 0; k < count; k++) {
+      const d = weekly[k];
+      const r = Math.floor(k / 2);
+      const isToday = (typeof d.isToday === "boolean") ? d.isToday : (k === 0 || d.day === "오늘");
+      const isHoliday = (typeof d.isHoliday === "boolean") ? d.isHoliday : (d.day === "일");
+
+      const row = document.createElement("div");
+      row.className = "wk-row"
+        + (isToday ? " is-today" : "")
+        + (r < 4 && !isToday ? " has-div" : "");
+
+      const dateCol = document.createElement("div");
+      dateCol.className = "wk-date-col";
+      const dayEl = document.createElement("span");
+      dayEl.className = "wk-day" + (isHoliday ? " hol" : "");
+      dayEl.textContent = translateWeeklyDay(d.day || "");
+      const dtEl = document.createElement("span");
+      dtEl.className = "wk-dt" + (isHoliday ? " hol" : "");
+      dtEl.textContent = d.date || "";
+      dateCol.appendChild(dayEl);
+      dateCol.appendChild(dtEl);
+
+      const halves = [
+        { pop: d.amPop, icon: d.amIcon, lbl: isEn() ? "AM" : "오전" },
+        { pop: d.pmPop, icon: d.pmIcon, lbl: isEn() ? "PM" : "오후" }
+      ];
+      const halfEls = halves.map(function (hf) {
+        const wrap = document.createElement("div");
+        wrap.className = "wk-half";
+        const popCol = document.createElement("div");
+        popCol.className = "wk-pop-col";
+        if (r === 0) {
+          const ap = document.createElement("span");
+          ap.className = "wk-ampm";
+          ap.textContent = hf.lbl;
+          popCol.appendChild(ap);
+        }
+        const pp = document.createElement("span");
+        pp.className = "wk-pop";
+        pp.textContent = (hf.pop != null ? hf.pop : "0") + "%";
+        popCol.appendChild(pp);
+
+        const ico = document.createElement("img");
+        ico.className = "wk-ico";
+        ico.src = resolveIconSrc(hf.icon);
+        ico.alt = "";
+        wrap.appendChild(popCol);
+        wrap.appendChild(ico);
+        return wrap;
+      });
+
+      const tempsCol = document.createElement("div");
+      tempsCol.className = "wk-temps";
+      const lo = document.createElement("span");
+      lo.className = "wk-lo";
+      lo.textContent = (d.low !== "" && d.low != null ? d.low : "-") + "°";
+      const sl = document.createElement("span");
+      sl.className = "wk-slash";
+      sl.textContent = "/";
+      const hi = document.createElement("span");
+      hi.className = "wk-hi";
+      hi.textContent = (d.high !== "" && d.high != null ? d.high : "-") + "°";
+      tempsCol.appendChild(lo);
+      tempsCol.appendChild(sl);
+      tempsCol.appendChild(hi);
+
+      row.appendChild(dateCol);
+      row.appendChild(halfEls[0]);
+      row.appendChild(halfEls[1]);
+      row.appendChild(tempsCol);
+      if (d.day === "오늘") row.dataset.tip = isEn() ? "Today's forecast" : "오늘 예보";
+      else if (d.day === "내일") row.dataset.tip = isEn() ? "Tomorrow's forecast" : "내일 예보";
+      frag.appendChild(row);
+    }
+    weeklyGrid.appendChild(frag);
+  }
+
+  function renderWeather(w) {
+    if (!w) return;
+    lastWeatherData = w;
+    currentPlace = w.place || currentPlace;
+    placeName.textContent = translatePlace(w.displayPlace || currentPlace);
+    placeBtn.dataset.tip = (isEn() ? "Change Location" : "지역 변경") + (w.upd ? ((isEn() ? " (Updated " : " (최근 갱신 ") + w.upd + ")") : "");
+    curIcon.src = resolveIconSrc(w.icon);
+    curTemp.textContent = (w.temp !== "" && w.temp != null) ? w.temp : "--";
+
+    let cmpHtml = "";
+    if (isEn()) {
+      if (w.cmpDiff) {
+        cmpHtml += '<b class="cmp-num">' + escHtml(w.cmpDiff) + '</b>';
+        if (w.cmpDir === "up") cmpHtml += ' <span class="cmp-up">↑</span>';
+        else if (w.cmpDir === "down") cmpHtml += ' <span class="cmp-down">↓</span>';
+        cmpHtml += ' <span class="sub-lbl">vs. yday</span>';
+      } else {
+        cmpHtml += '<span class="sub-lbl">vs. yday</span> ' + escHtml(w.cmpVal || "-");
+      }
+    } else {
+      cmpHtml = '<span class="sub-lbl">어제보다</span> ';
+      if (w.cmpDiff) {
+        cmpHtml += '<b class="cmp-num">' + escHtml(w.cmpDiff) + '</b>';
+        if (w.cmpDir === "up") cmpHtml += ' <span class="cmp-up">↑</span>';
+        else if (w.cmpDir === "down") cmpHtml += ' <span class="cmp-down">↓</span>';
+      } else {
+        cmpHtml += escHtml(w.cmpVal || "-");
+      }
+    }
+    condLine.innerHTML = cmpHtml +
+      '<span class="slash-sep">/</span>' +
+      '<span class="cond-bold">' + escHtml(translateCond(w.cond || "-")) + '</span>';
+
+    let metaHtml =
+      '<span class="sub-lbl">' + (isEn() ? "Feels" : "체감") + '</span> <b>' + escHtml(w.feel || "-") + '</b>' +
+      '<span class="dot-sep">·</span>' +
+      '<span class="sub-lbl">' + (isEn() ? "Humidity" : "습도") + '</span> <b>' + escHtml(w.hum || "-") + '</b>';
+    if (w.windDir && w.windSpd) {
+      metaHtml += '<span class="dot-sep">·</span>' +
+        '<span class="sub-lbl">' + escHtml(translateWindDir(w.windDir)) + '</span> <b>' + escHtml(w.windSpd) + '</b>';
+    }
+    metaLine.innerHTML = metaHtml;
+
+    setBadge(badgePM10, valPM10, w.pm10, w.pm10Level);
+    setBadge(badgePM25, valPM25, w.pm25, w.pm25Level);
+    setBadge(badgeUV, valUV, w.uv, w.uvLevel);
+    lblSun.textContent = translateSunTitle(w.sunTitle);
+    valSun.textContent = w.sunVal || "-";
+
+    const samePlace = (lastRenderedPlace === (w.place || currentPlace));
+    lastRenderedPlace = w.place || currentPlace;
+    lastHourlyData = w.hourly || [];
+    renderHourly(lastHourlyData, samePlace);
+    renderWeekly(w.weekly || []);
+  }
+
+  // Place Popover
+  function openPlacePopover() {
+    moreMenu.classList.add("hidden");
+    placeInput.value = currentPlace;
+    backdrop.classList.remove("hidden");
+    placePopover.classList.remove("hidden");
+    placeOpen = true;
+    requestAnimationFrame(function () {
+      placeInput.focus();
+      placeInput.select();
+    });
+  }
+  function closePlacePopover() {
+    backdrop.classList.add("hidden");
+    placePopover.classList.add("hidden");
+    placeOpen = false;
+  }
+  function submitPlace() {
+    const val = (placeInput.value || "").trim();
+    if (!val) {
+      placeInput.focus();
+      return;
+    }
+    closePlacePopover();
+    showToast(isEn() ? ("Loading " + val + "…") : (val + " 날씨 불러오는 중…"), false, 2000);
+    postHost({ type: "setPlace", place: val });
+  }
+
+  // Hourly Scrolling
+  hourlyViewport.addEventListener("scroll", updateScrollArrows);
+  hourlyViewport.addEventListener("wheel", function (e) {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      hourlyViewport.scrollLeft += e.deltaY * 1.4;
+    }
+  }, { passive: false });
+  hourlyPrev.addEventListener("click", function () {
+    hourlyViewport.scrollLeft -= 264;
+  });
+  hourlyNext.addEventListener("click", function () {
+    hourlyViewport.scrollLeft += 264;
+  });
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (lastHourlyData.length > 0) renderHourly(lastHourlyData, true);
+      else updateScrollArrows();
+    }, 80);
+  });
+
+  // Header & Menu bindings
+  placeBtn.addEventListener("click", openPlacePopover);
+  moreBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    moreMenu.classList.toggle("hidden");
+  });
+  menuRefresh.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    lastAutoRefreshAt = Date.now();
+    postHost({ type: "refresh" });
+    showToast(isEn() ? "Refreshing weather…" : "날씨 새로고침 중…", false, 1600);
+  });
+  menuPlace.addEventListener("click", openPlacePopover);
+  menuOpenNaver.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "openNaver" });
+  });
+  menuLang.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "setLang", lang: isEn() ? "ko" : "en" });
+  });
+  menuTopMost.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "toggleTopMost" });
+  });
+  menuPosBottomRight.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "snapBottomRight" });
+  });
+  menuResetPos.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "resetPos" });
+  });
+  menuExit.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "exit" });
+  });
+
+  backdrop.addEventListener("click", closePlacePopover);
+  placeCloseX.addEventListener("click", closePlacePopover);
+  placeCancelBtn.addEventListener("click", closePlacePopover);
+  placeSaveBtn.addEventListener("click", submitPlace);
+
+  placeInput.addEventListener("compositionstart", function () { placeComposing = true; });
+  placeInput.addEventListener("compositionend", function () { placeComposing = false; });
+  placeInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !placeComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      submitPlace();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closePlacePopover();
+    }
+  });
+
+  document.addEventListener("mousedown", function (e) {
+    if (!moreMenu.classList.contains("hidden") && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) {
+      moreMenu.classList.add("hidden");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      moreMenu.classList.add("hidden");
+      closePlacePopover();
+    }
+  });
+
+  // Drag & Resize
+  dragArea.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "drag" });
+  });
+  resizeRight.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "resize", edge: "right" });
+  });
+  resizeBottom.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "resize", edge: "bottom" });
+  });
+  resizeCorner.addEventListener("mousedown", function (e) {
+    if (e.button === 0) postHost({ type: "resize", edge: "br" });
+  });
+
+  // Silent Auto-Refresh (10m interval + focus 5m cooldown)
+  function requestAutoRefresh() {
+    if (placeOpen) return;
+    if (Date.now() - lastAutoRefreshAt < 300000) return;
+    lastAutoRefreshAt = Date.now();
+    postHost({ type: "autoRefresh" });
+  }
+  setInterval(function () {
+    if (placeOpen) return;
+    lastAutoRefreshAt = Date.now();
+    postHost({ type: "autoRefresh" });
+  }, 600000);
+  window.addEventListener("focus", requestAutoRefresh);
+
+  // Host messages
+  if (wv) {
+    wv.addEventListener("message", function (e) {
+      const msg = e.data;
+      if (!msg) return;
+      if (msg.type === "state") {
+        if (msg.config) {
+          if (msg.config.lang === "en" || msg.config.lang === "ko") lang = msg.config.lang;
+          if (typeof msg.config.topMost === "boolean") {
+            menuTopMostCheck.textContent = msg.config.topMost ? "✓" : "";
+          }
+          if (msg.config.place) {
+            currentPlace = msg.config.place;
+            placeName.textContent = translatePlace(currentPlace);
+          }
+        }
+        applyI18n();
+        if (msg.weather) renderWeather(msg.weather);
+        else if (lastWeatherData) renderWeather(lastWeatherData);
+      } else if (msg.type === "toast") {
+        showToast(msg.text || "", !!msg.isError, 3000);
+      }
+    });
+    postHost({ type: "ready" });
+  }
+})();

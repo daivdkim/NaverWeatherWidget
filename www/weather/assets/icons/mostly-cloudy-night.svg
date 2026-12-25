@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs>
+  <linearGradient id="sunG" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFD452"/>
+    <stop offset="100%" stop-color="#F59E0B"/>
+  </linearGradient>
+  <linearGradient id="moonG" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#8AB4F8"/>
+    <stop offset="100%" stop-color="#4A78D0"/>
+  </linearGradient>
+  <linearGradient id="cloudLight" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#F1F5F9"/>
+    <stop offset="100%" stop-color="#CBD5E1"/>
+  </linearGradient>
+  <linearGradient id="cloudMid" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#CBD5E1"/>
+    <stop offset="100%" stop-color="#94A3B8"/>
+  </linearGradient>
+  <linearGradient id="cloudDark" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#94A3B8"/>
+    <stop offset="100%" stop-color="#64748B"/>
+  </linearGradient>
+  <linearGradient id="rainG" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#60A5FA"/>
+    <stop offset="100%" stop-color="#2563EB"/>
+  </linearGradient>
+  <linearGradient id="boltG" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FDE047"/>
+    <stop offset="100%" stop-color="#F59E0B"/>
+  </linearGradient>
+  <linearGradient id="fogG" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#CBD5E1"/>
+    <stop offset="100%" stop-color="#94A3B8"/>
+  </linearGradient>
+  <linearGradient id="dustG" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#E6C27A"/>
+    <stop offset="100%" stop-color="#C89B4B"/>
+  </linearGradient>
+</defs><g transform="translate(20 22) scale(0.82)"><path d="M8 -16 A17 17 0 1 0 17 8 A13.5 13.5 0 1 1 8 -16 Z" fill="url(#moonG)"/></g><g transform="translate(10 4) scale(0.72)"><path d="M18 46 H46 C51.5 46 56 41.5 56 36 C56 30.8 52 26.5 46.9 26.1 C45.3 19.2 39.2 14 31.8 14 C23.9 14 17.4 19.9 16.5 27.6 C11.6 28.4 8 32.6 8 37.6 C8 42.3 12.5 46 18 46 Z" fill="url(#cloudDark)"/></g><g transform="translate(2 12) scale(0.88)"><path d="M18 46 H46 C51.5 46 56 41.5 56 36 C56 30.8 52 26.5 46.9 26.1 C45.3 19.2 39.2 14 31.8 14 C23.9 14 17.4 19.9 16.5 27.6 C11.6 28.4 8 32.6 8 37.6 C8 42.3 12.5 46 18 46 Z" fill="url(#cloudMid)"/></g></svg>

@@ -1,0 +1,16 @@
+# WebView2 browser profile & local state
+userdata/
+
+# Build & release artifacts
+bin/
+dist/
+
+# Personal handoff notes / local docs
+HANDOFF.md
+
+# Editor & OS files
+.vs/
+*.pdb
+*.user
+Thumbs.db
+.DS_Store

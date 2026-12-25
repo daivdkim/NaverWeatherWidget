@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>네이버 날씨</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="card">
+    <!-- Top Header (no refresh icon, default arrow drag cursor) -->
+    <header class="header">
+      <button id="placeBtn" class="place-btn" type="button" data-tip="지역 변경">
+        <span id="placeName" class="place-name">서울</span>
+        <svg class="place-caret" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+
+      <div id="dragArea" class="drag-area"></div>
+
+      <button id="moreBtn" class="icon-btn" type="button" data-tip="옵션 보기" aria-label="옵션 보기">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+        </svg>
+      </button>
+
+      <!-- More Options Menu -->
+      <div id="moreMenu" class="more-menu hidden" role="menu">
+        <button id="menuRefresh" class="menu-item" type="button">새로고침</button>
+        <button id="menuPlace" class="menu-item" type="button">지역 변경</button>
+        <button id="menuOpenNaver" class="menu-item" type="button">네이버 날씨 열기</button>
+        <button id="menuLang" class="menu-item" type="button">Language: English</button>
+        <div class="menu-sep"></div>
+        <button id="menuTopMost" class="menu-item" type="button">
+          <span id="menuTopMostLabel">항상 위에 고정</span>
+          <span id="menuTopMostCheck" class="menu-check"></span>
+        </button>
+        <button id="menuPosBottomRight" class="menu-item" type="button">우측 하단으로</button>
+        <button id="menuResetPos" class="menu-item" type="button">화면 중앙으로</button>
+        <div class="menu-sep"></div>
+        <button id="menuExit" class="menu-item" type="button">종료</button>
+      </div>
+    </header>
+
+    <!-- Current Weather Hero -->
+    <section class="hero">
+      <div class="hero-left">
+        <img id="curIcon" class="cur-icon" src="assets/icons/overcast.svg" width="54" height="54" alt="" />
+        <div class="temp-wrap">
+          <span id="curTemp" class="cur-temp">--</span><span class="cur-deg">°</span>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div id="condLine" class="cond-line">날씨 불러오는 중…</div>
+        <div id="metaLine" class="meta-line">체감 - · 습도 -</div>
+      </div>
+    </section>
+
+    <!-- 4 Status Badges -->
+    <section class="aq-row" id="aqRow">
+      <div id="badgePM10" class="aq-pill aq-none">
+        <span id="lblPM10" class="aq-label">미세먼지</span>
+        <span id="valPM10" class="aq-val">-</span>
+      </div>
+      <div id="badgePM25" class="aq-pill aq-none">
+        <span id="lblPM25" class="aq-label">초미세먼지</span>
+        <span id="valPM25" class="aq-val">-</span>
+      </div>
+      <div id="badgeUV" class="aq-pill aq-none">
+        <span id="lblUV" class="aq-label">자외선</span>
+        <span id="valUV" class="aq-val">-</span>
+      </div>
+      <div id="badgeSun" class="aq-pill aq-sun">
+        <span id="lblSun" class="aq-label">일출</span>
+        <span id="valSun" class="aq-val">-</span>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Hourly Forecast Section -->
+    <section class="hourly-section">
+      <h2 id="hourlyTitle" class="sec-title">시간별 예보</h2>
+      <div class="hourly-shell">
+        <button id="hourlyPrev" class="scroll-btn prev hidden" type="button" aria-label="이전 시간">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <div id="hourlyViewport" class="hourly-viewport">
+          <div id="hourlyTrack" class="hourly-track"></div>
+        </div>
+        <button id="hourlyNext" class="scroll-btn next hidden" type="button" aria-label="다음 시간">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Weekly Forecast Section (2 cols x 5 rows) -->
+    <section class="weekly-section">
+      <h2 id="weeklyTitle" class="sec-title">주간예보</h2>
+      <div id="weeklyGrid" class="weekly-grid"></div>
+    </section>
+
+    <!-- Backdrop & Place Popover -->
+    <div id="backdrop" class="backdrop hidden"></div>
+    <div id="placePopover" class="popover hidden" role="dialog" aria-label="지역 변경">
+      <div class="pop-header">
+        <span id="placePopTitle" class="pop-title">지역 변경</span>
+        <button id="placeCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <input id="placeInput" class="pop-input" type="text" placeholder="예: 서울, 강남구, 부산" autocomplete="off" spellcheck="false" />
+      <div class="pop-actions">
+        <button id="placeCancelBtn" class="btn-ghost" type="button">취소</button>
+        <button id="placeSaveBtn" class="btn-primary" type="button">적용</button>
+      </div>
+    </div>
+
+    <!-- Snackbar Toast -->
+    <div id="snack" class="snack hidden" role="status" aria-live="polite">
+      <span id="snackText"></span>
+    </div>
+
+    <!-- Material 3 Dark Pill Tooltip -->
+    <div id="gTip" class="g-tip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- Resize Grips -->
+    <div id="resizeRight" class="resize-right"></div>
+    <div id="resizeBottom" class="resize-bottom"></div>
+    <div id="resizeCorner" class="resize-corner"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
