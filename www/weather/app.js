@@ -56,6 +56,7 @@
   const placePopover = document.getElementById("placePopover");
   const placeCloseX = document.getElementById("placeCloseX");
   const placeInput = document.getElementById("placeInput");
+  const placeSuggest = document.getElementById("placeSuggest");
   const placeCancelBtn = document.getElementById("placeCancelBtn");
   const placeSaveBtn = document.getElementById("placeSaveBtn");
 
@@ -197,6 +198,10 @@
   let lastWeatherData = null;
   let placeOpen = false;
   let placeComposing = false;
+  let suggestItems = [];
+  let activeSuggestIdx = -1;
+  let searchTimer = null;
+  let searchSeq = 0;
   let snackTimer = null;
   let lastAutoRefreshAt = 0;
   let lastHourlyData = [];
@@ -708,9 +713,113 @@
     renderWeekly(w.weekly || []);
   }
 
-  // Place Popover
+  // Place Popover & City Autocomplete
+  function hideSuggestions() {
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+    suggestItems = [];
+    activeSuggestIdx = -1;
+    if (placeSuggest) {
+      placeSuggest.innerHTML = "";
+      placeSuggest.classList.add("hidden");
+    }
+  }
+  function updateActiveSuggestion() {
+    if (!placeSuggest) return;
+    const rows = placeSuggest.querySelectorAll(".ps-item");
+    for (let i = 0; i < rows.length; i++) {
+      rows[i].classList.toggle("active", i === activeSuggestIdx);
+      if (i === activeSuggestIdx && rows[i].scrollIntoView) {
+        rows[i].scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+  function selectSuggestion(item) {
+    if (!item) return;
+    const label = item.display || item.name || "";
+    closePlacePopover();
+    showToast(isEn() ? ("Loading " + label + "…") : (label + " 날씨 불러오는 중…"), false, 2000);
+    postHost({
+      type: "setPlace",
+      place: label,
+      lat: item.lat,
+      lon: item.lon,
+      displayName: label
+    });
+  }
+  function renderSuggestions(items) {
+    if (!placeSuggest) return;
+    suggestItems = Array.isArray(items) ? items : [];
+    activeSuggestIdx = -1;
+    placeSuggest.innerHTML = "";
+    if (!placeOpen || suggestItems.length === 0) {
+      placeSuggest.classList.add("hidden");
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < suggestItems.length; i++) {
+      const it = suggestItems[i];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ps-item";
+      btn.setAttribute("role", "option");
+
+      const main = document.createElement("div");
+      main.className = "ps-main";
+      const nm = document.createElement("span");
+      nm.className = "ps-name";
+      nm.textContent = it.name || it.display || "";
+      main.appendChild(nm);
+      if (it.sub) {
+        const sub = document.createElement("span");
+        sub.className = "ps-sub";
+        sub.textContent = it.sub;
+        main.appendChild(sub);
+      }
+      btn.appendChild(main);
+
+      if (it.countryCode) {
+        const code = document.createElement("span");
+        code.className = "ps-code";
+        code.textContent = it.countryCode;
+        btn.appendChild(code);
+      }
+
+      (function (idx, itemObj) {
+        btn.addEventListener("mouseenter", function () {
+          activeSuggestIdx = idx;
+          updateActiveSuggestion();
+        });
+        btn.addEventListener("mousedown", function (e) {
+          e.preventDefault();
+          selectSuggestion(itemObj);
+        });
+      })(i, it);
+
+      frag.appendChild(btn);
+    }
+    placeSuggest.appendChild(frag);
+    placeSuggest.classList.remove("hidden");
+  }
+  function scheduleSearch() {
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+    if (!placeOpen || placeComposing || provider === "naver") {
+      hideSuggestions();
+      return;
+    }
+    const val = (placeInput.value || "").trim();
+    if (val.length < 2) {
+      hideSuggestions();
+      return;
+    }
+    const reqId = ++searchSeq;
+    searchTimer = setTimeout(function () {
+      if (!placeOpen || reqId !== searchSeq) return;
+      postHost({ type: "searchPlaces", query: val, reqId: reqId });
+    }, 260);
+  }
   function openPlacePopover() {
     moreMenu.classList.add("hidden");
+    hideSuggestions();
     placeInput.value = currentPlace;
     backdrop.classList.remove("hidden");
     placePopover.classList.remove("hidden");
@@ -721,11 +830,16 @@
     });
   }
   function closePlacePopover() {
+    hideSuggestions();
     backdrop.classList.add("hidden");
     placePopover.classList.add("hidden");
     placeOpen = false;
   }
   function submitPlace() {
+    if (activeSuggestIdx >= 0 && activeSuggestIdx < suggestItems.length) {
+      selectSuggestion(suggestItems[activeSuggestIdx]);
+      return;
+    }
     const val = (placeInput.value || "").trim();
     if (!val) {
       placeInput.focus();
@@ -816,9 +930,18 @@
   placeSaveBtn.addEventListener("click", submitPlace);
 
   placeInput.addEventListener("compositionstart", function () { placeComposing = true; });
-  placeInput.addEventListener("compositionend", function () { placeComposing = false; });
+  placeInput.addEventListener("compositionend", function () { placeComposing = false; scheduleSearch(); });
+  placeInput.addEventListener("input", scheduleSearch);
   placeInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && !placeComposing && e.keyCode !== 229) {
+    if (e.key === "ArrowDown" && suggestItems.length > 0) {
+      e.preventDefault();
+      activeSuggestIdx = (activeSuggestIdx + 1) % suggestItems.length;
+      updateActiveSuggestion();
+    } else if (e.key === "ArrowUp" && suggestItems.length > 0) {
+      e.preventDefault();
+      activeSuggestIdx = (activeSuggestIdx <= 0) ? (suggestItems.length - 1) : (activeSuggestIdx - 1);
+      updateActiveSuggestion();
+    } else if (e.key === "Enter" && !placeComposing && e.keyCode !== 229) {
       e.preventDefault();
       submitPlace();
     } else if (e.key === "Escape") {
@@ -895,6 +1018,10 @@
         applyI18n();
         if (msg.weather) renderWeather(msg.weather);
         else if (lastWeatherData) renderWeather(lastWeatherData);
+      } else if (msg.type === "placeSuggestions") {
+        if (placeOpen && msg.reqId === searchSeq) {
+          renderSuggestions(msg.items);
+        }
       } else if (msg.type === "toast") {
         showToast(msg.text || "", !!msg.isError, 3000);
       }

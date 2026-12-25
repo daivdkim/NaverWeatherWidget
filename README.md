@@ -24,7 +24,7 @@ cd .\NaverWeatherWidget
 .\launch.cmd
 ```
 
-On launch, the widget appears near the bottom-right corner of your primary monitor, adds an icon to the Windows system tray, and fetches weather for Seoul (`서울`). Click the location name at the top-left to switch to any Korean district, city, or neighborhood.
+On launch, the widget appears near the bottom-right corner of your primary monitor, adds an icon to the Windows system tray, and fetches weather for Seoul (`서울`). Click the location name at the top-left to search and switch to any Korean district or global city—an autocomplete dropdown lists up to 5 matching cities with state/region and country, and comma disambiguation (e.g., `Portland, ME`, `London, CA`) works when pressing `Enter` directly.
 
 ### Initial Configuration
 
@@ -79,6 +79,7 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Scrollable hourly forecast**: SVG temperature curve with color-coded day transitions, mouse-wheel scrolling, and automatic horizontal alignment on resize.
 * **10-day weekly forecast**: Compact 2-column layout with AM/PM precipitation probabilities, icons, and aligned low/high temperatures.
 * **Korea + Global weather providers**: `Auto` mode routes Korean locations to Naver Weather and international cities (or Korean names of overseas cities like `뉴욕` / `도쿄`) to [Open-Meteo](https://open-meteo.com/). You can also pin `Naver` or `Open-Meteo` manually from the `⋮` menu or tray.
+* **Global city autocomplete & disambiguation**: The Change Location popover offers a live dropdown (up to 5 candidates with state/region and country badge, keyboard `↑`/`↓`/`Enter` support), smart comma filtering (`Portland, ME`, `London, CA`, `London, UK`), and saved coordinates so duplicate city names stay pinned across refreshes.
 * **°C / °F temperature unit toggle**: Switch between Celsius and Fahrenheit instantly without re-fetching data (including temperature difference vs. yesterday and feels-like values).
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
 * **Safe location switching & rate-limit friendly refresh**: Keeps the previous valid location until parsing succeeds, queues rapid location changes, maintains session cookies, and refreshes automatically every 10 minutes (5-minute focus cooldown).
@@ -114,7 +115,13 @@ Controls the displayed temperature unit (`°C` or `°F`).
 Type: `String`  
 Default: `"서울"` on Korean Windows, `"Seoul"` otherwise
 
-Location query (Korean districts such as `"서울"` / `"강남구"` / `"부산"`, or global cities such as `"New York"` / `"London"` / `"Tokyo"` / `"뉴욕"`).
+Location query (Korean districts such as `"서울"` / `"강남구"` / `"부산"`, or global cities such as `"New York"` / `"Portland, ME"` / `"London, CA"` / `"Tokyo"` / `"뉴욕"`).
+
+#### `weather.hasCoords`, `weather.lat`, `weather.lon`, `weather.displayName`
+Type: `Boolean`, `Number`, `Number`, `String`  
+Default: `false`, `0`, `0`, `""`
+
+Optional coordinate pinning managed automatically when you select an Open-Meteo city from the autocomplete dropdown or via comma disambiguation. Ensures duplicate city names (for example, `Portland, ME` vs. `Portland, OR`) remain exact across refreshes and restarts. Cleared automatically when switching back to a Naver Weather location.
 
 #### `weather.x`, `weather.y`, `weather.w`, `weather.h`
 Type: `Number`  

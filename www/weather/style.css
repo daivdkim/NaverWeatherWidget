@@ -618,7 +618,7 @@ html, body {
   margin: 0 auto;
   top: 68px;
   z-index: 110;
-  width: 268px;
+  width: 304px;
   padding: 12px 14px;
   background: #FFFFFF;
   border: 1px solid #DADCE0;
@@ -679,6 +679,76 @@ html, body {
 .pop-input:focus {
   background: #FFFFFF;
   border-color: #0B57D0;
+}
+
+.place-suggest {
+  margin-top: -4px;
+  margin-bottom: 10px;
+  border: 1px solid #DADCE0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  max-height: 196px;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ps-item {
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid #F1F3F4;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ps-item:last-child {
+  border-bottom: 0;
+}
+
+.ps-item:hover,
+.ps-item.active {
+  background: #F0F4F9;
+}
+
+.ps-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ps-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1F1F1F;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-sub {
+  font-size: 11.5px;
+  color: #5F6368;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-code {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #444746;
+  background: #F1F3F4;
+  border-radius: 4px;
+  padding: 1px 5px;
 }
 
 .pop-actions {

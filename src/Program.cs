@@ -26,6 +26,10 @@ namespace NaverWeatherWidget
     public class WeatherConfig : WidgetRectConfig
     {
         public string place = "서울";
+        public bool hasCoords = false;
+        public double lat = 0;
+        public double lon = 0;
+        public string displayName = "";
         public WeatherConfig()
         {
             w = 540;
@@ -622,6 +626,7 @@ namespace NaverWeatherWidget
                         if (cfg.provider != "naver" && cfg.provider != "openmeteo") cfg.provider = "auto";
                         if (cfg.unit != "f") cfg.unit = "c";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
+                        if (cfg.weather.displayName == null) cfg.weather.displayName = "";
                         if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "en") ? "Seoul" : "서울";
                         return cfg;
                     }

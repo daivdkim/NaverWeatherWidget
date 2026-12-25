@@ -21,10 +21,52 @@ namespace NaverWeatherWidget
         private readonly string _wwwDir;
         private readonly string _cachePath;
 
+        private class PlaceRequest
+        {
+            public string Place;
+            public bool HasCoords;
+            public double Lat;
+            public double Lon;
+            public string DisplayName;
+        }
+
+        private static readonly Dictionary<string, string> US_STATE_MAP = BuildUsStateMap();
+        private static readonly Dictionary<string, string> US_STATE_ABBR = BuildUsStateAbbr();
+
+        private static Dictionary<string, string> BuildUsStateMap()
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            m["AL"] = "Alabama"; m["AK"] = "Alaska"; m["AZ"] = "Arizona"; m["AR"] = "Arkansas";
+            m["CA"] = "California"; m["CO"] = "Colorado"; m["CT"] = "Connecticut"; m["DE"] = "Delaware";
+            m["DC"] = "District of Columbia"; m["FL"] = "Florida"; m["GA"] = "Georgia"; m["HI"] = "Hawaii";
+            m["ID"] = "Idaho"; m["IL"] = "Illinois"; m["IN"] = "Indiana"; m["IA"] = "Iowa";
+            m["KS"] = "Kansas"; m["KY"] = "Kentucky"; m["LA"] = "Louisiana"; m["ME"] = "Maine";
+            m["MD"] = "Maryland"; m["MA"] = "Massachusetts"; m["MI"] = "Michigan"; m["MN"] = "Minnesota";
+            m["MS"] = "Mississippi"; m["MO"] = "Missouri"; m["MT"] = "Montana"; m["NE"] = "Nebraska";
+            m["NV"] = "Nevada"; m["NH"] = "New Hampshire"; m["NJ"] = "New Jersey"; m["NM"] = "New Mexico";
+            m["NY"] = "New York"; m["NC"] = "North Carolina"; m["ND"] = "North Dakota"; m["OH"] = "Ohio";
+            m["OK"] = "Oklahoma"; m["OR"] = "Oregon"; m["PA"] = "Pennsylvania"; m["RI"] = "Rhode Island";
+            m["SC"] = "South Carolina"; m["SD"] = "South Dakota"; m["TN"] = "Tennessee"; m["TX"] = "Texas";
+            m["UT"] = "Utah"; m["VT"] = "Vermont"; m["VA"] = "Virginia"; m["WA"] = "Washington";
+            m["WV"] = "West Virginia"; m["WI"] = "Wisconsin"; m["WY"] = "Wyoming";
+            return m;
+        }
+
+        private static Dictionary<string, string> BuildUsStateAbbr()
+        {
+            Dictionary<string, string> r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> kv in US_STATE_MAP)
+            {
+                r[kv.Value] = kv.Key;
+            }
+            return r;
+        }
+
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private readonly CookieContainer _cookies = new CookieContainer();
         private readonly object _pendingLock = new object();
-        private string _pendingPlace = null;
+        private PlaceRequest _pendingReq = null;
+        private volatile int _latestSearchReqId = 0;
         private volatile bool _fetchBusy = false;
         private DateTime _lastFetchUtc = DateTime.MinValue;
         private string _lastWeatherJson = "";
@@ -86,9 +128,21 @@ namespace NaverWeatherWidget
             PushStateSnapshot();
         }
 
+        private PlaceRequest CreateSavedPlaceRequest()
+        {
+            WeatherConfig cfg = _app.Config.weather;
+            PlaceRequest r = new PlaceRequest();
+            r.Place = cfg.place;
+            r.HasCoords = cfg.hasCoords;
+            r.Lat = cfg.lat;
+            r.Lon = cfg.lon;
+            r.DisplayName = cfg.displayName;
+            return r;
+        }
+
         public void RefreshNow()
         {
-            FetchWeatherAsync(_app.Config.weather.place, false, true, false);
+            FetchWeatherAsync(CreateSavedPlaceRequest(), false, true, false);
         }
 
         public void SetTopMost(bool value)
@@ -171,7 +225,7 @@ namespace NaverWeatherWidget
                 _app.Log("weather", "webview_ready version=" + core.Environment.BrowserVersionString);
                 core.Navigate("https://naverweather.local/index.html");
 
-                FetchWeatherAsync(_app.Config.weather.place, false, true, true);
+                FetchWeatherAsync(CreateSavedPlaceRequest(), false, true, true);
             }
             catch (Exception ex)
             {
@@ -197,19 +251,64 @@ namespace NaverWeatherWidget
                 }
                 else if (type == "refresh")
                 {
-                    FetchWeatherAsync(_app.Config.weather.place, false, true, false);
+                    FetchWeatherAsync(CreateSavedPlaceRequest(), false, true, false);
                 }
                 else if (type == "autoRefresh")
                 {
-                    FetchWeatherAsync(_app.Config.weather.place, true, false, false);
+                    FetchWeatherAsync(CreateSavedPlaceRequest(), true, false, false);
+                }
+                else if (type == "searchPlaces")
+                {
+                    string q = msg.ContainsKey("query") ? Convert.ToString(msg["query"]).Trim() : "";
+                    int reqId = 0;
+                    if (msg.ContainsKey("reqId"))
+                    {
+                        try { reqId = Convert.ToInt32(msg["reqId"], CultureInfo.InvariantCulture); } catch { reqId = 0; }
+                    }
+                    _latestSearchReqId = reqId;
+                    if (q.Length >= 2 && q.Length <= 60)
+                    {
+                        ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            try
+                            {
+                                List<Dictionary<string, object>> items = SearchOpenMeteoPlaces(q, 5);
+                                if (reqId == _latestSearchReqId)
+                                {
+                                    PostPlaceSuggestions(reqId, q, items);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _app.Log("weather", "warn search_places: " + ex.Message);
+                            }
+                        });
+                    }
+                    else
+                    {
+                        PostPlaceSuggestions(reqId, q, new List<Dictionary<string, object>>());
+                    }
                 }
                 else if (type == "setPlace")
                 {
                     string p = msg.ContainsKey("place") ? Convert.ToString(msg["place"]).Trim() : "";
                     if (p.Length > 0 && p.Length <= 60)
                     {
-                        _app.Log("weather", "set_place_req " + p);
-                        FetchWeatherAsync(p, false, true, false);
+                        PlaceRequest req = new PlaceRequest();
+                        req.Place = p;
+                        req.DisplayName = msg.ContainsKey("displayName") ? Convert.ToString(msg["displayName"]).Trim() : "";
+                        double reqLat = 0, reqLon = 0;
+                        bool hasLat = msg.ContainsKey("lat") && TryGetDouble(msg["lat"], out reqLat);
+                        bool hasLon = msg.ContainsKey("lon") && TryGetDouble(msg["lon"], out reqLon);
+                        if (hasLat && hasLon && reqLat >= -90.0 && reqLat <= 90.0 && reqLon >= -180.0 && reqLon <= 180.0)
+                        {
+                            req.HasCoords = true;
+                            req.Lat = reqLat;
+                            req.Lon = reqLon;
+                            if (string.IsNullOrEmpty(req.DisplayName)) req.DisplayName = p;
+                        }
+                        _app.Log("weather", "set_place_req " + p + (req.HasCoords ? (" coords=" + req.Lat.ToString("0.####", CultureInfo.InvariantCulture) + "," + req.Lon.ToString("0.####", CultureInfo.InvariantCulture)) : ""));
+                        FetchWeatherAsync(req, false, true, false);
                     }
                 }
                 else if (type == "openNaver" || type == "openWeb")
@@ -319,6 +418,25 @@ namespace NaverWeatherWidget
             {
                 _app.Log("weather", "error push_state: " + ex.Message);
             }
+        }
+
+        private void PostPlaceSuggestions(int reqId, string query, List<Dictionary<string, object>> items)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (!_webReady || _webView == null || _webView.CoreWebView2 == null) return;
+                    Dictionary<string, object> msg = new Dictionary<string, object>();
+                    msg["type"] = "placeSuggestions";
+                    msg["reqId"] = reqId;
+                    msg["query"] = query;
+                    msg["items"] = items ?? new List<Dictionary<string, object>>();
+                    _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(msg));
+                });
+            }
+            catch { }
         }
 
         private void PostToast(string text, bool isError)
@@ -563,59 +681,210 @@ namespace NaverWeatherWidget
             }
         }
 
-        private Dictionary<string, object> GeocodeOpenMeteo(string query, string lang)
+        private object[] GeocodeOpenMeteoList(string query, string lang, int count)
         {
-            string url = "https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(query) + "&count=1&language=" + Uri.EscapeDataString(lang) + "&format=json";
+            string url = "https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(query) + "&count=" + count.ToString(CultureInfo.InvariantCulture) + "&language=" + Uri.EscapeDataString(lang) + "&format=json";
             Dictionary<string, object> geo = HttpGetJson(url);
-            object[] results = TryGetArray(geo, "results");
-            if (results != null && results.Length > 0)
-            {
-                return results[0] as Dictionary<string, object>;
-            }
-            return null;
+            return TryGetArray(geo, "results");
         }
 
-        private Dictionary<string, object> FetchOpenMeteoWeather(string place)
+        private static string GetUsStateAbbr(string admin1)
         {
+            if (string.IsNullOrEmpty(admin1)) return "";
+            string abbr;
+            if (US_STATE_ABBR.TryGetValue(admin1.Trim(), out abbr)) return abbr;
+            return "";
+        }
+
+        private static int ScoreGeoCandidate(Dictionary<string, object> loc, string filterRaw, string filterExpanded)
+        {
+            if (string.IsNullOrEmpty(filterRaw)) return 1;
+            string cc = TryGetString(loc, "country_code");
+            string country = TryGetString(loc, "country");
+            string admin1 = TryGetString(loc, "admin1");
+
+            if (string.Equals(cc, filterRaw, StringComparison.OrdinalIgnoreCase)) return 100;
+            if (!string.IsNullOrEmpty(filterExpanded) && string.Equals(cc, filterExpanded, StringComparison.OrdinalIgnoreCase)) return 100;
+            if (string.Equals(admin1, filterRaw, StringComparison.OrdinalIgnoreCase)) return 95;
+            if (!string.IsNullOrEmpty(filterExpanded) && string.Equals(admin1, filterExpanded, StringComparison.OrdinalIgnoreCase)) return 95;
+            if (string.Equals(country, filterRaw, StringComparison.OrdinalIgnoreCase)) return 90;
+            if (!string.IsNullOrEmpty(filterExpanded) && string.Equals(country, filterExpanded, StringComparison.OrdinalIgnoreCase)) return 90;
+
+            if (!string.IsNullOrEmpty(admin1) && admin1.IndexOf(filterRaw, StringComparison.OrdinalIgnoreCase) >= 0) return 60;
+            if (!string.IsNullOrEmpty(country) && country.IndexOf(filterRaw, StringComparison.OrdinalIgnoreCase) >= 0) return 55;
+            if (!string.IsNullOrEmpty(filterExpanded))
+            {
+                if (!string.IsNullOrEmpty(admin1) && admin1.IndexOf(filterExpanded, StringComparison.OrdinalIgnoreCase) >= 0) return 50;
+                if (!string.IsNullOrEmpty(country) && country.IndexOf(filterExpanded, StringComparison.OrdinalIgnoreCase) >= 0) return 45;
+            }
+            return 0;
+        }
+
+        private List<Dictionary<string, object>> SearchOpenMeteoPlaces(string query, int maxCount)
+        {
+            List<Dictionary<string, object>> output = new List<Dictionary<string, object>>();
+            if (string.IsNullOrEmpty(query)) return output;
+
+            string cityPart = query.Trim();
+            string filterPart = "";
+            int commaIdx = cityPart.IndexOf(',');
+            if (commaIdx > 0)
+            {
+                filterPart = cityPart.Substring(commaIdx + 1).Trim();
+                cityPart = cityPart.Substring(0, commaIdx).Trim();
+            }
+            if (string.IsNullOrEmpty(cityPart)) return output;
+
+            string filterExpanded = "";
+            if (!string.IsNullOrEmpty(filterPart))
+            {
+                string stateFull;
+                if (US_STATE_MAP.TryGetValue(filterPart, out stateFull))
+                {
+                    filterExpanded = stateFull;
+                }
+                else if (string.Equals(filterPart, "UK", StringComparison.OrdinalIgnoreCase))
+                {
+                    filterExpanded = "GB";
+                }
+            }
+
             string primaryLang = (_app.Config.lang == "ko") ? "ko" : "en";
             string altLang = (primaryLang == "ko") ? "en" : "ko";
 
-            Dictionary<string, object> loc = GeocodeOpenMeteo(place, primaryLang);
-            if (loc == null) loc = GeocodeOpenMeteo(place, altLang);
-            if (loc == null && place.IndexOf(',') > 0)
+            object[] results = GeocodeOpenMeteoList(cityPart, primaryLang, 10);
+            if (results == null || results.Length == 0)
             {
-                string trimmed = place.Substring(0, place.IndexOf(',')).Trim();
-                if (trimmed.Length > 0)
+                results = GeocodeOpenMeteoList(cityPart, altLang, 10);
+            }
+            if (results == null || results.Length == 0) return output;
+
+            List<Dictionary<string, object>> ranked = new List<Dictionary<string, object>>();
+            List<int> scores = new List<int>();
+            bool hasFilterMatch = false;
+
+            for (int i = 0; i < results.Length; i++)
+            {
+                Dictionary<string, object> loc = results[i] as Dictionary<string, object>;
+                if (loc == null) continue;
+                int sc = ScoreGeoCandidate(loc, filterPart, filterExpanded);
+                if (!string.IsNullOrEmpty(filterPart) && sc > 0) hasFilterMatch = true;
+                ranked.Add(loc);
+                scores.Add(sc);
+            }
+
+            // Sort indices stably by score descending when filterPart is specified
+            List<int> order = new List<int>();
+            for (int i = 0; i < ranked.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(filterPart) && hasFilterMatch && scores[i] <= 0) continue;
+                order.Add(i);
+            }
+            order.Sort(delegate(int a, int b)
+            {
+                int cmp = scores[b].CompareTo(scores[a]);
+                if (cmp != 0) return cmp;
+                return a.CompareTo(b);
+            });
+
+            // Count duplicate names to decide whether admin1 should be included in ko display
+            Dictionary<string, int> nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < order.Count; i++)
+            {
+                string nm = TryGetString(ranked[order[i]], "name");
+                if (!nameCounts.ContainsKey(nm)) nameCounts[nm] = 0;
+                nameCounts[nm] = nameCounts[nm] + 1;
+            }
+
+            for (int i = 0; i < order.Count && output.Count < maxCount; i++)
+            {
+                Dictionary<string, object> loc = ranked[order[i]];
+                double lat, lon;
+                if (!TryGetDoubleKey(loc, "latitude", out lat) || !TryGetDoubleKey(loc, "longitude", out lon)) continue;
+
+                string name = TryGetString(loc, "name");
+                string admin1 = TryGetString(loc, "admin1");
+                string country = TryGetString(loc, "country");
+                string countryCode = TryGetString(loc, "country_code");
+
+                string sub = "";
+                if (!string.IsNullOrEmpty(admin1) && !string.Equals(admin1, name, StringComparison.OrdinalIgnoreCase))
                 {
-                    loc = GeocodeOpenMeteo(trimmed, primaryLang);
-                    if (loc == null) loc = GeocodeOpenMeteo(trimmed, altLang);
+                    sub = admin1;
                 }
-            }
-            if (loc == null)
-            {
-                _app.Log("weather", "error openmeteo_geocode_empty place=" + place);
-                return null;
-            }
+                if (!string.IsNullOrEmpty(country) && !string.Equals(country, name, StringComparison.OrdinalIgnoreCase) && !string.Equals(country, admin1, StringComparison.OrdinalIgnoreCase))
+                {
+                    sub = string.IsNullOrEmpty(sub) ? country : (sub + ", " + country);
+                }
 
+                string display = name;
+                if (_app.Config.lang == "ko")
+                {
+                    bool dup = nameCounts.ContainsKey(name) && nameCounts[name] > 1;
+                    if (dup && !string.IsNullOrEmpty(admin1) && !string.Equals(admin1, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        display = name + ", " + admin1;
+                    }
+                    else if (!string.IsNullOrEmpty(country) && !string.Equals(country, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        display = name + ", " + country;
+                    }
+                }
+                else
+                {
+                    if (string.Equals(countryCode, "US", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string abbr = GetUsStateAbbr(admin1);
+                        if (!string.IsNullOrEmpty(abbr)) display = name + ", " + abbr;
+                        else display = name + ", US";
+                    }
+                    else if (!string.IsNullOrEmpty(countryCode))
+                    {
+                        display = name + ", " + countryCode;
+                    }
+                }
+
+                Dictionary<string, object> item = new Dictionary<string, object>();
+                item["name"] = name;
+                item["admin1"] = admin1;
+                item["country"] = country;
+                item["countryCode"] = countryCode;
+                item["sub"] = sub;
+                item["display"] = display;
+                item["lat"] = lat;
+                item["lon"] = lon;
+                output.Add(item);
+            }
+            return output;
+        }
+
+        private Dictionary<string, object> FetchOpenMeteoWeather(string place, bool useCoords, double explicitLat, double explicitLon, string explicitDisplay)
+        {
             double lat, lon;
-            if (!TryGetDoubleKey(loc, "latitude", out lat) || !TryGetDoubleKey(loc, "longitude", out lon))
-            {
-                _app.Log("weather", "error openmeteo_geocode_coords place=" + place);
-                return null;
-            }
+            string displayPlace;
 
-            string locName = TryGetString(loc, "name");
-            string country = TryGetString(loc, "country");
-            string countryCode = TryGetString(loc, "country_code");
-            string displayPlace = locName;
-            if (string.IsNullOrEmpty(displayPlace)) displayPlace = place;
-            if (_app.Config.lang == "ko" && !string.IsNullOrEmpty(country) && !string.Equals(country, displayPlace, StringComparison.Ordinal))
+            if (useCoords)
             {
-                displayPlace = displayPlace + ", " + country;
+                lat = explicitLat;
+                lon = explicitLon;
+                displayPlace = !string.IsNullOrEmpty(explicitDisplay) ? explicitDisplay : place;
             }
-            else if (!string.IsNullOrEmpty(countryCode))
+            else
             {
-                displayPlace = displayPlace + ", " + countryCode;
+                List<Dictionary<string, object>> matches = SearchOpenMeteoPlaces(place, 1);
+                if (matches.Count == 0)
+                {
+                    _app.Log("weather", "error openmeteo_geocode_empty place=" + place);
+                    return null;
+                }
+                Dictionary<string, object> best = matches[0];
+                if (!TryGetDoubleKey(best, "lat", out lat) || !TryGetDoubleKey(best, "lon", out lon))
+                {
+                    _app.Log("weather", "error openmeteo_geocode_coords place=" + place);
+                    return null;
+                }
+                displayPlace = TryGetString(best, "display");
+                if (string.IsNullOrEmpty(displayPlace)) displayPlace = place;
             }
 
             string latStr = lat.ToString("0.#####", CultureInfo.InvariantCulture);
@@ -923,6 +1192,9 @@ namespace NaverWeatherWidget
             wObj["source"] = "openmeteo";
             wObj["place"] = place;
             wObj["displayPlace"] = displayPlace;
+            wObj["hasCoords"] = true;
+            wObj["lat"] = lat;
+            wObj["lon"] = lon;
             wObj["upd"] = DateTime.Now.ToString("HH:mm");
             wObj["cond"] = WmoToCondKo(curCode);
             wObj["temp"] = curTemp.ToString("0.0", CultureInfo.InvariantCulture);
@@ -1149,15 +1421,15 @@ namespace NaverWeatherWidget
             return wObj;
         }
 
-        private void FetchWeatherAsync(string targetPlace, bool isAuto, bool force, bool isStartup)
+        private void FetchWeatherAsync(PlaceRequest targetReq, bool isAuto, bool force, bool isStartup)
         {
             if (_fetchBusy)
             {
-                if (!isAuto && !string.IsNullOrEmpty(targetPlace))
+                if (!isAuto && targetReq != null && !string.IsNullOrEmpty(targetReq.Place))
                 {
                     lock (_pendingLock)
                     {
-                        _pendingPlace = targetPlace;
+                        _pendingReq = targetReq;
                     }
                 }
                 return;
@@ -1169,7 +1441,8 @@ namespace NaverWeatherWidget
             }
             _fetchBusy = true;
             _lastFetchUtc = DateTime.UtcNow;
-            string place = string.IsNullOrEmpty(targetPlace) ? _app.Config.weather.place : targetPlace;
+            PlaceRequest req = (targetReq != null && !string.IsNullOrEmpty(targetReq.Place)) ? targetReq : CreateSavedPlaceRequest();
+            string place = req.Place;
             string prov = _app.Config.provider;
 
             ThreadPool.QueueUserWorkItem(delegate
@@ -1184,22 +1457,22 @@ namespace NaverWeatherWidget
                     }
                     else if (prov == "openmeteo")
                     {
-                        wObj = FetchOpenMeteoWeather(place);
+                        wObj = FetchOpenMeteoWeather(place, req.HasCoords, req.Lat, req.Lon, req.DisplayName);
                     }
                     else
                     {
-                        if (ContainsHangul(place))
+                        if (!req.HasCoords && ContainsHangul(place))
                         {
                             try { wObj = FetchNaverWeather(place); }
                             catch (Exception ex) { _app.Log("weather", "warn naver_fallback: " + ex.Message); }
                             if (wObj == null)
                             {
-                                wObj = FetchOpenMeteoWeather(place);
+                                wObj = FetchOpenMeteoWeather(place, false, 0, 0, "");
                             }
                         }
                         else
                         {
-                            wObj = FetchOpenMeteoWeather(place);
+                            wObj = FetchOpenMeteoWeather(place, req.HasCoords, req.Lat, req.Lon, req.DisplayName);
                         }
                     }
 
@@ -1220,19 +1493,36 @@ namespace NaverWeatherWidget
                     int hCount = (hObj is ICollection) ? ((ICollection)hObj).Count : 0;
                     int wCount = (wArrObj is ICollection) ? ((ICollection)wArrObj).Count : 0;
 
+                    bool newHasCoords = false;
+                    double newLat = 0, newLon = 0;
+                    string newDisplayName = "";
+                    if (src == "openmeteo" && TryGetDoubleKey(wObj, "lat", out newLat) && TryGetDoubleKey(wObj, "lon", out newLon))
+                    {
+                        newHasCoords = true;
+                        newDisplayName = displayPlace;
+                    }
+
                     bool placeChanged = !string.Equals(_app.Config.weather.place, place, StringComparison.Ordinal);
-                    if (placeChanged)
+                    bool coordChanged = (_app.Config.weather.hasCoords != newHasCoords)
+                        || (newHasCoords && (Math.Abs(_app.Config.weather.lat - newLat) > 0.0001 || Math.Abs(_app.Config.weather.lon - newLon) > 0.0001))
+                        || !string.Equals(_app.Config.weather.displayName ?? "", newDisplayName ?? "", StringComparison.Ordinal);
+
+                    if (placeChanged || coordChanged)
                     {
                         _app.Config.weather.place = place;
+                        _app.Config.weather.hasCoords = newHasCoords;
+                        _app.Config.weather.lat = newLat;
+                        _app.Config.weather.lon = newLon;
+                        _app.Config.weather.displayName = newDisplayName;
                         _app.SaveConfig();
-                        _app.Log("weather", "set_place_ok " + place);
+                        if (placeChanged) _app.Log("weather", "set_place_ok " + place);
                     }
 
                     string serialized = _json.Serialize(wObj);
                     _lastWeatherJson = serialized;
                     try { File.WriteAllText(_cachePath, serialized, new UTF8Encoding(false)); } catch { }
 
-                    _app.Log("weather", "fetch_ok src=" + src + " place=" + place + " temp=" + tempStr + " hourly=" + hCount + " weekly=" + wCount);
+                    _app.Log("weather", "fetch_ok src=" + src + " place=" + place + " display=" + displayPlace + " temp=" + tempStr + " hourly=" + hCount + " weekly=" + wCount);
                     if (!this.IsDisposed && this.IsHandleCreated)
                     {
                         this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(); });
@@ -1240,7 +1530,7 @@ namespace NaverWeatherWidget
                     if (!isAuto && !isStartup)
                     {
                         bool en = (_app.Config.lang == "en");
-                        string okMsg = placeChanged
+                        string okMsg = (placeChanged || coordChanged)
                             ? (en ? ("Switched to " + displayPlace) : (displayPlace + " 날씨로 변경했어요"))
                             : (en ? "Weather updated" : "날씨를 업데이트했어요");
                         PostToast(okMsg, false);
@@ -1254,18 +1544,18 @@ namespace NaverWeatherWidget
                 finally
                 {
                     _fetchBusy = false;
-                    string nextPlace = null;
+                    PlaceRequest nextReq = null;
                     lock (_pendingLock)
                     {
-                        if (!string.IsNullOrEmpty(_pendingPlace))
+                        if (_pendingReq != null)
                         {
-                            nextPlace = _pendingPlace;
-                            _pendingPlace = null;
+                            nextReq = _pendingReq;
+                            _pendingReq = null;
                         }
                     }
-                    if (nextPlace != null)
+                    if (nextReq != null)
                     {
-                        FetchWeatherAsync(nextPlace, false, true, false);
+                        FetchWeatherAsync(nextReq, false, true, false);
                     }
                 }
             });
