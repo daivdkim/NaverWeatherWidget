@@ -78,7 +78,7 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Status badges**: Color-coded PM10, PM2.5, UV index, and sunrise/sunset pills.
 * **Scrollable hourly forecast**: SVG temperature curve with color-coded day transitions, mouse-wheel scrolling, and automatic horizontal alignment on resize.
 * **10-day weekly forecast**: Compact 2-column layout with AM/PM precipitation probabilities, icons, and aligned low/high temperatures.
-* **Korea + Global weather providers**: `Auto` mode routes Korean locations to Naver Weather and international cities (or Korean names of overseas cities like `뉴욕` / `도쿄`) to [Open-Meteo](https://open-meteo.com/). You can also pin `Naver` or `Open-Meteo` manually from the `⋮` menu or tray.
+* **3 weather providers (Korea + Global)**: `Auto` routes Korean locations to Naver Weather and global cities (or overseas Hangul names) to [Open-Meteo](https://open-meteo.com/). You can also pick **Naver**, **KMA** (official Korea Meteorological Administration `www.weather.go.kr`, no API key required), or **Open-Meteo** directly from the `⋮` menu or tray.
 * **Global city autocomplete & disambiguation**: The Change Location popover offers a live dropdown (up to 5 candidates with state/region and country badge, keyboard `↑`/`↓`/`Enter` support), smart comma filtering (`Portland, ME`, `London, CA`, `London, UK`), and saved coordinates so duplicate city names stay pinned across refreshes.
 * **°C / °F temperature unit toggle**: Switch between Celsius and Fahrenheit instantly without re-fetching data (including temperature difference vs. yesterday and feels-like values).
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
@@ -97,12 +97,13 @@ Default: `"en"`
 Controls the UI language for both the widget and the system tray menu. Setting `"en"` also romanizes Korean place names.
 
 #### `provider`
-Type: `String` (`"auto"` | `"naver"` | `"openmeteo"`)  
+Type: `String` (`"auto"` | `"naver"` | `"kma"` | `"openmeteo"`)  
 Default: `"auto"`
 
 Selects the weather data source:
 - `"auto"`: Uses Naver Weather for Hangul queries and falls back to Open-Meteo if unavailable; uses Open-Meteo directly for non-Hangul global queries (e.g., `"New York"`, `"London"`, `"Tokyo"`).
 - `"naver"`: Forces Naver Weather.
+- `"kma"`: Forces the official Korea Meteorological Administration (`www.weather.go.kr`) forecast (1-hour XML + 10-day forecast + current AQ, no API key required).
 - `"openmeteo"`: Forces Open-Meteo worldwide.
 
 #### `unit`
@@ -177,7 +178,7 @@ If you'd like to contribute, please fork the repository and use a feature branch
 
 ## Disclaimer
 
-NaverWeatherWidget is an unofficial, independent desktop widget created for personal and educational use. It is **not** affiliated with, endorsed by, or sponsored by NAVER Corp. Naver Weather data is retrieved by parsing public Naver search result pages, so upstream HTML changes or rate limits may temporarily affect availability. Global weather, geocoding, and air quality data are provided by [Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+NaverWeatherWidget is an unofficial, independent desktop widget created for personal and educational use. It is **not** affiliated with, endorsed by, or sponsored by NAVER Corp. or the Korea Meteorological Administration (KMA). Naver Weather and KMA data are retrieved from public web pages/RSS endpoints, so upstream structure changes or rate limits may temporarily affect availability. Global weather, geocoding, and air quality data are provided by [Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Licensing
 

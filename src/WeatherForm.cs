@@ -71,6 +71,20 @@ namespace NaverWeatherWidget
         private DateTime _lastFetchUtc = DateTime.MinValue;
         private string _lastWeatherJson = "";
         private string _lastWeatherSource = "naver";
+        private string _lastKmaDongCode = "";
+
+        private static readonly Dictionary<string, string> KMA_EN_CITY_MAP = BuildKmaEnCityMap();
+
+        private static Dictionary<string, string> BuildKmaEnCityMap()
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            m["Seoul"] = "서울"; m["Busan"] = "부산"; m["Incheon"] = "인천";
+            m["Daegu"] = "대구"; m["Daejeon"] = "대전"; m["Gwangju"] = "광주";
+            m["Ulsan"] = "울산"; m["Jeju"] = "제주"; m["Sejong"] = "세종";
+            m["Suwon"] = "수원"; m["Gwangmyeong"] = "광명"; m["Seongnam"] = "성남";
+            m["Goyang"] = "고양"; m["Yongin"] = "용인"; m["Changwon"] = "창원";
+            return m;
+        }
 
         public WeatherForm(NaverWeatherApp app)
         {
@@ -86,7 +100,9 @@ namespace NaverWeatherWidget
                     _lastWeatherJson = File.ReadAllText(_cachePath, Encoding.UTF8);
                     Dictionary<string, object> cached = TryGetDict(_json.DeserializeObject(_lastWeatherJson));
                     string src = TryGetString(cached, "source");
-                    if (src == "openmeteo" || src == "naver") _lastWeatherSource = src;
+                    if (src == "openmeteo" || src == "kma" || src == "naver") _lastWeatherSource = src;
+                    string dc = TryGetString(cached, "dongCode");
+                    if (!string.IsNullOrEmpty(dc)) _lastKmaDongCode = dc;
                 }
             }
             catch { }
@@ -332,6 +348,12 @@ namespace NaverWeatherWidget
                         if (_lastWeatherSource == "openmeteo")
                         {
                             url = "https://www.google.com/search?q=" + Uri.EscapeDataString(_app.Config.weather.place + " weather");
+                        }
+                        else if (_lastWeatherSource == "kma")
+                        {
+                            url = !string.IsNullOrEmpty(_lastKmaDongCode)
+                                ? ("https://www.weather.go.kr/w/weather/forecast/short-term.do#dong/" + _lastKmaDongCode)
+                                : "https://www.weather.go.kr/w/index.do";
                         }
                         else
                         {
@@ -671,12 +693,12 @@ namespace NaverWeatherWidget
             return iso;
         }
 
-        private Dictionary<string, object> HttpGetJson(string url)
+        private string HttpGetText(string url, string accept)
         {
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
-            req.UserAgent = "NaverWeatherWidget/1.0";
-            req.Accept = "application/json";
+            req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+            req.Accept = string.IsNullOrEmpty(accept) ? "*/*" : accept;
             req.AutomaticDecompression = DecompressionMethods.GZip;
             req.Timeout = 12000;
             req.ReadWriteTimeout = 12000;
@@ -685,13 +707,335 @@ namespace NaverWeatherWidget
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
             using (Stream stream = resp.GetResponseStream())
             {
-                if (stream == null) return null;
+                if (stream == null) return "";
                 using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
                 {
-                    string body = sr.ReadToEnd();
-                    return TryGetDict(_json.DeserializeObject(body));
+                    return sr.ReadToEnd();
                 }
             }
+        }
+
+        private Dictionary<string, object> HttpGetJson(string url)
+        {
+            string body = HttpGetText(url, "application/json");
+            if (string.IsNullOrEmpty(body)) return null;
+            return TryGetDict(_json.DeserializeObject(body));
+        }
+
+        private static string KmaSkyPtyToIcon(int sky, int pty, bool isDay)
+        {
+            if (pty == 1 || pty == 5) return isDay ? "rain" : "rain-night";
+            if (pty == 2 || pty == 6) return isDay ? "sleet" : "sleet-night";
+            if (pty == 3 || pty == 7) return isDay ? "snow" : "snow-night";
+            if (pty == 4) return isDay ? "rain-day" : "rain-night";
+            if (sky == 1) return isDay ? "clear-day" : "clear-night";
+            if (sky == 2) return isDay ? "partly-cloudy-day" : "partly-cloudy-night";
+            if (sky == 3) return isDay ? "mostly-cloudy-day" : "mostly-cloudy-night";
+            return "overcast";
+        }
+
+        private static string KmaTextToIcon(string txt)
+        {
+            string s = (txt ?? "").Trim();
+            if (s.Contains("천둥") || s.Contains("번개")) return "thunderstorm";
+            if (s.Contains("비/눈") || s.Contains("눈/비") || s.Contains("진눈깨비")) return "sleet";
+            if (s.Contains("소나기")) return "rain-day";
+            if (s.Contains("눈") && s.Contains("비")) return "sleet";
+            if (s.Contains("눈")) return s.Contains("한때") || s.Contains("날림") ? "light-snow" : "snow";
+            if (s.Contains("비")) return s.Contains("약한") || s.Contains("한때") || s.Contains("빗방울") ? "drizzle" : "rain";
+            if (s.Contains("안개")) return "fog-day";
+            if (s.Contains("황사")) return "dust-day";
+            if (s.Contains("흐림") || s.Contains("흐리")) return "overcast";
+            if (s.Contains("구름많")) return "mostly-cloudy-day";
+            if (s.Contains("구름조금")) return "partly-cloudy-day";
+            return "clear-day";
+        }
+
+        private static string MapKmaQuery(string place)
+        {
+            string q = (place ?? "").Trim();
+            if (string.IsNullOrEmpty(q)) return "서울";
+            int commaIdx = q.IndexOf(',');
+            string head = (commaIdx > 0) ? q.Substring(0, commaIdx).Trim() : q;
+            string mapped;
+            if (KMA_EN_CITY_MAP.TryGetValue(head, out mapped)) return mapped;
+            return q;
+        }
+
+        private Dictionary<string, object> FetchKmaWeather(string place)
+        {
+            string query = MapKmaQuery(place);
+            string searchUrl = "https://www.weather.go.kr/w/renew2021/rest/main/place-search.do?query=" + Uri.EscapeDataString(query) + "&start=1&src=A2";
+            string searchBody = HttpGetText(searchUrl, "application/json");
+            if (string.IsNullOrEmpty(searchBody))
+            {
+                _app.Log("weather", "error kma_search_empty place=" + place);
+                return null;
+            }
+
+            object parsedSearch = _json.DeserializeObject(searchBody);
+            object[] arr = parsedSearch as object[];
+            if (arr == null && parsedSearch is ArrayList) arr = ((ArrayList)parsedSearch).ToArray();
+            if (arr == null || arr.Length == 0)
+            {
+                _app.Log("weather", "error kma_no_place place=" + place);
+                return null;
+            }
+
+            string dongCode = "";
+            string fallbackAddr = "";
+            for (int i = 0; i < arr.Length; i++)
+            {
+                Dictionary<string, object> it = arr[i] as Dictionary<string, object>;
+                if (it == null) continue;
+                string dc = TryGetString(it, "dongCode").Trim();
+                if (dc.Length != 10) continue;
+                string addr = TryGetString(it, "address").Trim();
+                if (string.IsNullOrEmpty(dongCode))
+                {
+                    dongCode = dc;
+                    fallbackAddr = addr;
+                }
+                if (!string.IsNullOrEmpty(addr) && addr.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    dongCode = dc;
+                    fallbackAddr = addr;
+                    break;
+                }
+            }
+            if (dongCode.Length != 10)
+            {
+                _app.Log("weather", "error kma_bad_dongcode place=" + place);
+                return null;
+            }
+
+            // 1. Current weather + AQ + sunrise/sunset
+            string curUrl = "https://www.weather.go.kr/w/wnuri-fct2021/main/current-weather.do?code=" + dongCode + "&unit=m%2Fs&aws=N";
+            string curHtml = HttpGetText(curUrl, "text/html");
+
+            string temp = MatchGroup(curHtml, @"<span class=""tmp"">(-?\d+(?:\.\d+)?)", 1);
+            if (string.IsNullOrEmpty(temp))
+            {
+                _app.Log("weather", "error kma_empty_temp code=" + dongCode);
+                return null;
+            }
+
+            string feelNum = MatchGroup(curHtml, @"체감\((-?\d+(?:\.\d+)?)", 1);
+            string feel = string.IsNullOrEmpty(feelNum) ? "-" : (feelNum + "°");
+
+            string cmpVal = "-";
+            string cmpDiff = "";
+            string cmpDir = "";
+            Match cm = Regex.Match(curHtml, @"어제보다\s*<strong>([\d.]+)℃</strong>\s*(높|낮|같)");
+            if (cm.Success)
+            {
+                cmpDiff = cm.Groups[1].Value + "°";
+                string dw = cm.Groups[2].Value;
+                if (dw == "높") { cmpDir = "up"; cmpVal = cmpDiff + " ↑"; }
+                else if (dw == "낮") { cmpDir = "down"; cmpVal = cmpDiff + " ↓"; }
+                else { cmpVal = "0°"; cmpDiff = "0°"; }
+            }
+            else if (curHtml.IndexOf("어제와 같", StringComparison.Ordinal) >= 0)
+            {
+                cmpDiff = "0°";
+                cmpVal = "0°";
+            }
+
+            string humNum = MatchGroup(curHtml, @"(?s)습도.{0,90}?class=""val"">(\d+)", 1);
+            string hum = string.IsNullOrEmpty(humNum) ? "-" : (humNum + "%");
+
+            string windDir = "";
+            string windSpd = "";
+            Match wm = Regex.Match(curHtml, @"(?s)바람.{0,90}?class=""val"">([가-힣]+)\s*([\d.]+)");
+            if (wm.Success)
+            {
+                windDir = wm.Groups[1].Value.Trim();
+                if (!windDir.EndsWith("풍", StringComparison.Ordinal)) windDir = windDir + "풍";
+                windSpd = wm.Groups[2].Value.Trim() + " m/s";
+            }
+
+            string srTime = MatchGroup(curHtml, @"일출</span>\s*<span>(\d{2}:\d{2})</span>", 1);
+            string ssTime = MatchGroup(curHtml, @"일몰</span>\s*<span>(\d{2}:\d{2})</span>", 1);
+            string sunTitle = "일출";
+            string sunVal = "-";
+            string nowHHmm = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            int srHour = 6, ssHour = 18;
+            if (!string.IsNullOrEmpty(srTime)) int.TryParse(srTime.Substring(0, 2), NumberStyles.Integer, CultureInfo.InvariantCulture, out srHour);
+            if (!string.IsNullOrEmpty(ssTime)) int.TryParse(ssTime.Substring(0, 2), NumberStyles.Integer, CultureInfo.InvariantCulture, out ssHour);
+            if (!string.IsNullOrEmpty(srTime) && string.Compare(nowHHmm, srTime, StringComparison.Ordinal) < 0)
+            {
+                sunTitle = "일출";
+                sunVal = srTime;
+            }
+            else if (!string.IsNullOrEmpty(ssTime) && string.Compare(nowHHmm, ssTime, StringComparison.Ordinal) < 0)
+            {
+                sunTitle = "일몰";
+                sunVal = ssTime;
+            }
+            else if (!string.IsNullOrEmpty(srTime))
+            {
+                sunTitle = "일출";
+                sunVal = srTime;
+            }
+
+            string pm25 = "-", pm25Level = "";
+            Match p25m = Regex.Match(curHtml, @"(?s)초미세먼지.{0,280}?air-lvv-([1-4]).{0,160}?class=""air-lvt""[^>]*>([^<]+)");
+            if (p25m.Success)
+            {
+                pm25Level = "level" + p25m.Groups[1].Value;
+                pm25 = WebUtility.HtmlDecode(p25m.Groups[2].Value).Trim();
+            }
+
+            string pm10 = "-", pm10Level = "";
+            Match p10m = Regex.Match(curHtml, @"(?s)(?<!초)미세먼지.{0,280}?air-lvv-([1-4]).{0,160}?class=""air-lvt""[^>]*>([^<]+)");
+            if (p10m.Success)
+            {
+                pm10Level = "level" + p10m.Groups[1].Value;
+                pm10 = WebUtility.HtmlDecode(p10m.Groups[2].Value).Trim();
+            }
+
+            // 2. Official 1-hour XML forecast RSS
+            string rssUrl = "https://www.weather.go.kr/w/rss/dfs/hr1-forecast.do?zone=" + dongCode;
+            string rssXml = HttpGetText(rssUrl, "application/xml,text/xml,*/*");
+
+            string displayPlace = MatchGroup(rssXml, @"<category>([^<]+)</category>", 1);
+            if (string.IsNullOrEmpty(displayPlace)) displayPlace = !string.IsNullOrEmpty(fallbackAddr) ? fallbackAddr : place;
+            string[] addrToks = displayPlace.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (addrToks.Length >= 3)
+            {
+                displayPlace = addrToks[addrToks.Length - 2] + " " + addrToks[addrToks.Length - 1];
+            }
+
+            List<Dictionary<string, object>> hourly = new List<Dictionary<string, object>>();
+            string cond = "맑음";
+            int nowHour = DateTime.Now.Hour;
+            bool isDayNow = (nowHour >= srHour && nowHour < ssHour);
+            string curIcon = isDayNow ? "clear-day" : "clear-night";
+
+            MatchCollection dMatches = Regex.Matches(rssXml, @"(?s)<data seq=""\d+"">(.*?)</data>");
+            for (int i = 0; i < dMatches.Count && hourly.Count < 64; i++)
+            {
+                string blk = dMatches[i].Groups[1].Value;
+                int hRaw = 0, dRaw = 0, sky = 1, pty = 0;
+                double tVal = 0;
+                if (!int.TryParse(MatchGroup(blk, @"<hour>(\d+)</hour>", 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out hRaw)) continue;
+                int.TryParse(MatchGroup(blk, @"<day>(\d+)</day>", 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out dRaw);
+                if (!double.TryParse(MatchGroup(blk, @"<temp>(-?\d+(?:\.\d+)?)</temp>", 1), NumberStyles.Float, CultureInfo.InvariantCulture, out tVal)) continue;
+                int.TryParse(MatchGroup(blk, @"<sky>(\d+)</sky>", 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out sky);
+                int.TryParse(MatchGroup(blk, @"<pty>(\d+)</pty>", 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out pty);
+                string wfKor = MatchGroup(blk, @"<wfKor>([^<]+)</wfKor>", 1);
+
+                int effHour = hRaw;
+                int effDay = dRaw;
+                if (effHour >= 24) { effHour = 0; effDay = effDay + 1; }
+
+                bool hIsDay = (effHour >= srHour && effHour < ssHour);
+                string hIcon = KmaSkyPtyToIcon(sky, pty, hIsDay);
+
+                if (i == 0)
+                {
+                    if (!string.IsNullOrEmpty(wfKor)) cond = wfKor;
+                    curIcon = KmaSkyPtyToIcon(sky, pty, isDayNow);
+                }
+
+                string lbl;
+                if (effHour == 0 && i > 0)
+                {
+                    if (effDay == 1) lbl = "내일";
+                    else if (effDay == 2) lbl = "모레";
+                    else lbl = DateTime.Today.AddDays(effDay).Day.ToString(CultureInfo.InvariantCulture) + "일";
+                }
+                else
+                {
+                    lbl = effHour.ToString(CultureInfo.InvariantCulture) + "시";
+                }
+
+                Dictionary<string, object> hi = new Dictionary<string, object>();
+                hi["label"] = lbl;
+                hi["icon"] = hIcon;
+                hi["temp"] = (int)Math.Round(tVal, MidpointRounding.AwayFromZero);
+                hourly.Add(hi);
+            }
+
+            // 3. Official 10-day weekly forecast HTML
+            List<Dictionary<string, object>> weekly = new List<Dictionary<string, object>>();
+            try
+            {
+                string dfUrl = "https://www.weather.go.kr/w/wnuri-fct2021/main/digital-forecast.do?code=" + dongCode + "&unit=m%2Fs&hr1=Y";
+                string dfHtml = HttpGetText(dfUrl, "text/html");
+                string[] slides = Regex.Split(dfHtml, @"<div class=""dfs-daily-slide""");
+                for (int i = 1; i < slides.Length && weekly.Count < 10; i++)
+                {
+                    string sl = slides[i];
+                    string ds = MatchGroup(sl, @"data-date=""(\d{4}-\d{2}-\d{2})""", 1);
+                    DateTime dtObj;
+                    if (!DateTime.TryParseExact(ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dtObj)) continue;
+
+                    int offset = weekly.Count;
+                    string dayLbl = (offset == 0) ? "오늘" : ((offset == 1) ? "내일" : DayOfWeekKo(dtObj.DayOfWeek));
+                    string dateStr = dtObj.Month.ToString(CultureInfo.InvariantCulture) + "." + dtObj.Day.ToString("00", CultureInfo.InvariantCulture) + ".";
+
+                    string lo = MatchGroup(sl, @"최저\s*:\s*</strong>\s*<span>(-?\d+)", 1);
+                    string hi = MatchGroup(sl, @"최고\s*:\s*</strong>\s*<span>(-?\d+)", 1);
+
+                    string popAll = MatchGroup(sl, @"(?s)daily-pop-allday.{0,120}?<span>(\d+)%", 1);
+                    string pa = MatchGroup(sl, @"(?s)daily-pop-am.{0,120}?<span>(\d+)%", 1);
+                    string pb = MatchGroup(sl, @"(?s)daily-pop-pm.{0,120}?<span>(\d+)%", 1);
+                    if (string.IsNullOrEmpty(pa)) pa = string.IsNullOrEmpty(popAll) ? "0" : popAll;
+                    if (string.IsNullOrEmpty(pb)) pb = string.IsNullOrEmpty(popAll) ? pa : popAll;
+
+                    string txtAll = MatchGroup(sl, @"(?s)daily-weather-allday.{0,220}?<span class=""wic[^""]*"">([^<]+)</span>", 1);
+                    string txtAm = MatchGroup(sl, @"(?s)daily-weather-am.{0,220}?<span class=""wic[^""]*"">([^<]+)</span>", 1);
+                    string txtPm = MatchGroup(sl, @"(?s)daily-weather-pm.{0,220}?<span class=""wic[^""]*"">([^<]+)</span>", 1);
+                    if (string.IsNullOrEmpty(txtAm)) txtAm = txtAll;
+                    if (string.IsNullOrEmpty(txtPm)) txtPm = string.IsNullOrEmpty(txtAll) ? txtAm : txtAll;
+
+                    Dictionary<string, object> wd = new Dictionary<string, object>();
+                    wd["day"] = dayLbl;
+                    wd["date"] = dateStr;
+                    wd["amPop"] = pa;
+                    wd["pmPop"] = pb;
+                    wd["amIcon"] = KmaTextToIcon(txtAm);
+                    wd["pmIcon"] = KmaTextToIcon(txtPm);
+                    wd["low"] = lo;
+                    wd["high"] = hi;
+                    wd["isToday"] = (offset == 0);
+                    wd["isHoliday"] = (dtObj.DayOfWeek == DayOfWeek.Sunday);
+                    weekly.Add(wd);
+                }
+            }
+            catch (Exception ex)
+            {
+                _app.Log("weather", "warn kma_weekly: " + ex.Message);
+            }
+
+            Dictionary<string, object> wObj = new Dictionary<string, object>();
+            wObj["source"] = "kma";
+            wObj["dongCode"] = dongCode;
+            wObj["place"] = place;
+            wObj["displayPlace"] = displayPlace;
+            wObj["upd"] = DateTime.Now.ToString("HH:mm");
+            wObj["cond"] = cond;
+            wObj["temp"] = temp;
+            wObj["cmpVal"] = cmpVal;
+            wObj["cmpDiff"] = cmpDiff;
+            wObj["cmpDir"] = cmpDir;
+            wObj["feel"] = feel;
+            wObj["hum"] = hum;
+            wObj["windDir"] = windDir;
+            wObj["windSpd"] = windSpd;
+            wObj["icon"] = curIcon;
+            wObj["sunTitle"] = sunTitle;
+            wObj["sunVal"] = sunVal;
+            wObj["pm10"] = string.IsNullOrEmpty(pm10) ? "-" : pm10;
+            wObj["pm25"] = string.IsNullOrEmpty(pm25) ? "-" : pm25;
+            wObj["uv"] = "-";
+            wObj["pm10Level"] = pm10Level;
+            wObj["pm25Level"] = pm25Level;
+            wObj["uvLevel"] = "";
+            wObj["hourly"] = hourly;
+            wObj["weekly"] = weekly;
+            return wObj;
         }
 
         private object[] GeocodeOpenMeteoList(string query, string lang, int count)
@@ -1468,6 +1812,10 @@ namespace NaverWeatherWidget
                     {
                         wObj = FetchNaverWeather(place);
                     }
+                    else if (prov == "kma")
+                    {
+                        wObj = FetchKmaWeather(place);
+                    }
                     else if (prov == "openmeteo")
                     {
                         wObj = FetchOpenMeteoWeather(place, req.HasCoords, req.Lat, req.Lon, req.DisplayName);
@@ -1500,6 +1848,11 @@ namespace NaverWeatherWidget
                     string src = TryGetString(wObj, "source");
                     if (string.IsNullOrEmpty(src)) src = "naver";
                     _lastWeatherSource = src;
+                    if (src == "kma")
+                    {
+                        string dc = TryGetString(wObj, "dongCode");
+                        if (!string.IsNullOrEmpty(dc)) _lastKmaDongCode = dc;
+                    }
 
                     object hObj = wObj.ContainsKey("hourly") ? wObj["hourly"] : null;
                     object wArrObj = wObj.ContainsKey("weekly") ? wObj["weekly"] : null;

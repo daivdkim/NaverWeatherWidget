@@ -136,6 +136,7 @@ namespace NaverWeatherWidget
         private ToolStripMenuItem _miProvider;
         private ToolStripMenuItem _miProvAuto;
         private ToolStripMenuItem _miProvNaver;
+        private ToolStripMenuItem _miProvKma;
         private ToolStripMenuItem _miProvOpenMeteo;
         private ToolStripMenuItem _miUnit;
         private ToolStripMenuItem _miUnitC;
@@ -263,11 +264,15 @@ namespace NaverWeatherWidget
             _miProvNaver = new ToolStripMenuItem("네이버 날씨 (한국)");
             _miProvNaver.CheckOnClick = false;
             _miProvNaver.Click += delegate { SetProvider("naver"); };
+            _miProvKma = new ToolStripMenuItem("기상청 (한국)");
+            _miProvKma.CheckOnClick = false;
+            _miProvKma.Click += delegate { SetProvider("kma"); };
             _miProvOpenMeteo = new ToolStripMenuItem("Open-Meteo (전 세계)");
             _miProvOpenMeteo.CheckOnClick = false;
             _miProvOpenMeteo.Click += delegate { SetProvider("openmeteo"); };
             _miProvider.DropDownItems.Add(_miProvAuto);
             _miProvider.DropDownItems.Add(_miProvNaver);
+            _miProvider.DropDownItems.Add(_miProvKma);
             _miProvider.DropDownItems.Add(_miProvOpenMeteo);
 
             _miUnit = new ToolStripMenuItem("온도 단위 (Unit)");
@@ -331,6 +336,7 @@ namespace NaverWeatherWidget
         {
             string norm = "auto";
             if (provider == "naver") norm = "naver";
+            else if (provider == "kma") norm = "kma";
             else if (provider == "openmeteo") norm = "openmeteo";
             if (Config.provider == norm) return;
             Config.provider = norm;
@@ -479,6 +485,7 @@ namespace NaverWeatherWidget
             if (_miProvider != null) _miProvider.Text = en ? "Weather Source" : "날씨 소스 (Source)";
             if (_miProvAuto != null) _miProvAuto.Text = en ? "Auto (Korea / Global)" : "자동 (한국/해외)";
             if (_miProvNaver != null) _miProvNaver.Text = en ? "Naver Weather (Korea)" : "네이버 날씨 (한국)";
+            if (_miProvKma != null) _miProvKma.Text = en ? "KMA (Korea)" : "기상청 (한국)";
             if (_miProvOpenMeteo != null) _miProvOpenMeteo.Text = en ? "Open-Meteo (Global)" : "Open-Meteo (전 세계)";
             if (_miUnit != null) _miUnit.Text = en ? "Temperature Unit" : "온도 단위 (Unit)";
             if (_miUnitC != null) _miUnitC.Text = en ? "Celsius (°C)" : "섭씨 (°C)";
@@ -526,8 +533,9 @@ namespace NaverWeatherWidget
                 if (_miAutoStart != null) _miAutoStart.Checked = IsAutoStartEnabled();
                 if (_miLangKo != null) _miLangKo.Checked = (Config.lang != "en");
                 if (_miLangEn != null) _miLangEn.Checked = (Config.lang == "en");
-                if (_miProvAuto != null) _miProvAuto.Checked = (Config.provider != "naver" && Config.provider != "openmeteo");
+                if (_miProvAuto != null) _miProvAuto.Checked = (Config.provider != "naver" && Config.provider != "kma" && Config.provider != "openmeteo");
                 if (_miProvNaver != null) _miProvNaver.Checked = (Config.provider == "naver");
+                if (_miProvKma != null) _miProvKma.Checked = (Config.provider == "kma");
                 if (_miProvOpenMeteo != null) _miProvOpenMeteo.Checked = (Config.provider == "openmeteo");
                 if (_miUnitC != null) _miUnitC.Checked = (Config.unit != "f");
                 if (_miUnitF != null) _miUnitF.Checked = (Config.unit == "f");
@@ -615,7 +623,7 @@ namespace NaverWeatherWidget
                     if (cfg != null)
                     {
                         if (cfg.lang != "ko") cfg.lang = "en";
-                        if (cfg.provider != "naver" && cfg.provider != "openmeteo") cfg.provider = "auto";
+                        if (cfg.provider != "naver" && cfg.provider != "kma" && cfg.provider != "openmeteo") cfg.provider = "auto";
                         if (cfg.unit != "f") cfg.unit = "c";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
                         if (cfg.weather.displayName == null) cfg.weather.displayName = "";

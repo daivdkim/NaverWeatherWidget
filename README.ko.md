@@ -78,7 +78,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 * **상태 배지**: 미세먼지(PM10), 초미세먼지(PM2.5), 자외선(UV), 일출/일몰 색상 구분 배지.
 * **시간별 예보**: SVG 기온 곡선, 날짜 전환 색상 표시, 마우스 휠 가로 스크롤 및 창 크기 조절 시 자동 정렬.
 * **10일 주간예보**: 오전/오후 강수확률·아이콘과 두 자리 영하 기온까지 정렬되는 2열 레이아웃.
-* **국내 + 해외 날씨 소스 지원**: `자동` 모드에서는 한글 지역명을 네이버 날씨로 조회하고, 결과가 없는 해외 한글 도시명(`뉴욕`, `도쿄` 등)이나 영문 도시명(`New York`, `London`, `Tokyo` 등)은 [Open-Meteo](https://open-meteo.com/)로 자동 조회합니다. `⋮` 메뉴나 트레이에서 `네이버` / `Open-Meteo`를 직접 고정할 수도 있습니다.
+* **날씨 소스 3종 지원 (국내 + 공식 기상청 + 해외)**: `자동` 모드에서는 한글 지역명을 네이버 날씨로 조회하고, 결과가 없는 해외 한글 도시명이나 영문 도시명은 [Open-Meteo](https://open-meteo.com/)로 자동 전환합니다. `⋮` 메뉴나 트레이에서 **네이버**, **기상청(`www.weather.go.kr`, API 키 불필요)**, **Open-Meteo**를 직접 선택할 수도 있습니다.
 * **해외 도시 자동완성 & 동명이인 구분**: 지역 변경 팝업에서 최대 5개 검색 후보(도시·주/지역·국가 코드 배지, `↑`/`↓`/`Enter` 키보드 선택)를 제공하며, `Portland, ME`·`London, CA`·`London, UK` 같은 쉼표 필터링과 선택 좌표 저장으로 동일 이름 도시를 정확히 유지합니다.
 * **°C / °F 온도 단위 전환**: 재조회 없이 섭씨·화씨를 즉시 전환합니다(어제 대비 기온 차, 체감온도, 시간별·주간 예보 모두 반영).
 * **한/영 전환**: `⋮` 메뉴 또는 트레이에서 즉시 전환. 영어 모드에서는 날씨 상태·풍향·항목명 번역과 한글 지역명 로마자 변환을 지원합니다.
@@ -97,12 +97,13 @@ Default: `"en"`
 위젯과 시스템 트레이 메뉴의 언어를 지정합니다. `"en"`으로 설정하면 한글 지역명도 로마자로 표시됩니다.
 
 #### `provider`
-Type: `String` (`"auto"` | `"naver"` | `"openmeteo"`)  
+Type: `String` (`"auto"` | `"naver"` | `"kma"` | `"openmeteo"`)  
 Default: `"auto"`
 
 날씨 데이터 소스를 선택합니다:
 - `"auto"`: 한글 지역명은 네이버 날씨를 우선 조회하고, 결과가 없으면 Open-Meteo로 자동 전환합니다. 영문 등 비한글 도시명은 Open-Meteo로 바로 조회합니다.
 - `"naver"`: 네이버 날씨만 사용합니다.
+- `"kma"`: 공식 기상청 날씨누리(`www.weather.go.kr`)를 사용합니다 (API 키 불필요, 1시간 예보 XML + 10일 예보 + 대기질).
 - `"openmeteo"`: 전 세계 Open-Meteo API만 사용합니다.
 
 #### `unit`
@@ -177,7 +178,7 @@ Default: `true`
 
 ## 면책 조항 (Disclaimer)
 
-NaverWeatherWidget은 개인 및 학습 목적으로 제작된 **비공식 독립 프로젝트**이며, 네이버(NAVER Corp.)와 무관합니다. 네이버 날씨 데이터는 공개 검색 결과 HTML을 파싱하여 동작하므로 네이버 페이지 구조 변경이나 요청 제한에 따라 일시적으로 동작이 중단될 수 있습니다. 해외 날씨·지오코딩·대기질 데이터는 [Open-Meteo.com](https://open-meteo.com/)에서 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 제공합니다.
+NaverWeatherWidget은 개인 및 학습 목적으로 제작된 **비공식 독립 프로젝트**이며, 네이버(NAVER Corp.) 및 대한민국 기상청(KMA)과 무관합니다. 네이버 날씨와 기상청 데이터는 공개 웹페이지 및 RSS에서 조회하므로 구조 변경이나 요청 제한에 따라 일시적으로 동작이 중단될 수 있습니다. 해외 날씨·지오코딩·대기질 데이터는 [Open-Meteo.com](https://open-meteo.com/)에서 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 제공합니다.
 
 ## 라이선스 (Licensing)
 

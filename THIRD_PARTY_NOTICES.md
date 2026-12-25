@@ -22,6 +22,12 @@ This project uses or distributes the following third-party components and origin
   - Air Quality API: `https://air-quality-api.open-meteo.com/`
 - **License**: Weather data provided by Open-Meteo.com under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+## Korea Meteorological Administration (KMA)
+
+- **Service**: [KMA Weather Nuri](https://www.weather.go.kr/) (optional Korean weather source `provider: "kma"`)
+- **Endpoints**: Public village-search, current-weather, 1-hour XML forecast RSS, and 10-day forecast endpoints on `https://www.weather.go.kr/`.
+- **Notice**: Unofficial client integration for personal and educational use; not affiliated with or endorsed by KMA.
+
 ## Project Artwork & Weather Icons
 
 - **Files**:

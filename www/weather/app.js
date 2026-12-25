@@ -411,7 +411,7 @@
     if (selSourceVal) {
       selSourceVal.textContent = provider === "openmeteo"
         ? "Open-Meteo"
-        : (provider === "naver" ? (en ? "Naver" : "네이버") : (en ? "Auto" : "자동"));
+        : (provider === "kma" ? (en ? "KMA" : "기상청") : (provider === "naver" ? (en ? "Naver" : "네이버") : (en ? "Auto" : "자동")));
     }
     if (selUnitVal) selUnitVal.textContent = (unit === "f") ? "°F" : "°C";
     if (selLangVal) selLangVal.textContent = en ? "English" : "한국어";
@@ -420,6 +420,7 @@
       source: {
         auto: en ? "Auto (Korea / Global)" : "자동 (한국/해외)",
         naver: en ? "Naver (Korea)" : "네이버 (한국)",
+        kma: en ? "KMA (Korea)" : "기상청 (한국)",
         openmeteo: en ? "Open-Meteo (Global)" : "Open-Meteo (해외)"
       },
       unit: {
@@ -461,7 +462,9 @@
     menuPlace.textContent = en ? "Change Location" : "지역 변경";
     menuOpenNaver.textContent = currentSource === "openmeteo"
       ? (en ? "Open Weather on Web ↗" : "웹에서 날씨 보기 ↗")
-      : (en ? "Open Naver Weather ↗" : "네이버 날씨 열기 ↗");
+      : (currentSource === "kma"
+        ? (en ? "Open KMA Weather ↗" : "기상청 날씨누리 열기 ↗")
+        : (en ? "Open Naver Weather ↗" : "네이버 날씨 열기 ↗"));
     if (lblMenuSource) lblMenuSource.textContent = en ? "Weather source" : "날씨 소스";
     if (lblMenuUnit) lblMenuUnit.textContent = en ? "Temperature unit" : "온도 단위";
     if (lblMenuLang) lblMenuLang.textContent = en ? "Language" : "언어";
@@ -879,7 +882,7 @@
   }
   function scheduleSearch() {
     if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
-    if (!placeOpen || placeComposing || provider === "naver") {
+    if (!placeOpen || placeComposing || provider === "naver" || provider === "kma") {
       hideSuggestions();
       return;
     }
@@ -1119,7 +1122,7 @@
       if (msg.type === "state") {
         if (msg.config) {
           if (msg.config.lang === "en" || msg.config.lang === "ko") lang = msg.config.lang;
-          if (msg.config.provider === "auto" || msg.config.provider === "naver" || msg.config.provider === "openmeteo") {
+          if (msg.config.provider === "auto" || msg.config.provider === "naver" || msg.config.provider === "kma" || msg.config.provider === "openmeteo") {
             provider = msg.config.provider;
           }
           if (msg.config.unit === "c" || msg.config.unit === "f") unit = msg.config.unit;
@@ -1134,7 +1137,7 @@
         if (msg.weather && msg.weather.source) {
           currentSource = msg.weather.source;
         } else {
-          currentSource = (provider === "openmeteo") ? "openmeteo" : "naver";
+          currentSource = (provider === "openmeteo") ? "openmeteo" : ((provider === "kma") ? "kma" : "naver");
         }
         applyI18n();
         if (msg.weather) renderWeather(msg.weather);
