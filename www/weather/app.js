@@ -393,7 +393,7 @@
     menuPosBottomRight.textContent = en ? "Snap to Bottom Right" : "우측 하단으로";
     menuResetPos.textContent = en ? "Center on Screen" : "화면 중앙으로";
     if (menuOpenMeteo) menuOpenMeteo.textContent = en ? "Weather data by Open-Meteo.com" : "데이터 출처: Open-Meteo.com";
-    menuExit.textContent = en ? "Hide" : "종료";
+    menuExit.textContent = en ? "Hide" : "숨기기";
     moreBtn.dataset.tip = en ? "Options" : "옵션 보기";
     lblPM10.textContent = en ? "PM10" : "미세먼지";
     lblPM25.textContent = en ? "PM2.5" : "초미세먼지";
