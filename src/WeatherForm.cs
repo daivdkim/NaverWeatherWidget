@@ -797,6 +797,46 @@ namespace NaverWeatherWidget
             return q;
         }
 
+        private static string NormalizeKmaAddrToken(string tok)
+        {
+            string t = (tok ?? "").Trim();
+            if (t == "서울특별시" || t == "서울시") return "서울";
+            if (t == "부산광역시" || t == "부산시") return "부산";
+            if (t == "인천광역시" || t == "인천시") return "인천";
+            if (t == "대구광역시" || t == "대구시") return "대구";
+            if (t == "대전광역시" || t == "대전시") return "대전";
+            if (t == "광주광역시" || t == "광주시") return "광주";
+            if (t == "울산광역시" || t == "울산시") return "울산";
+            if (t == "세종특별자치시" || t == "세종시") return "세종";
+            if (t == "제주특별자치도" || t == "제주도") return "제주";
+            if (t == "경기도") return "경기";
+            if (t == "강원특별자치도" || t == "강원도") return "강원";
+            if (t == "충청북도") return "충북";
+            if (t == "충청남도") return "충남";
+            if (t == "전북특별자치도" || t == "전라북도") return "전북";
+            if (t == "전라남도") return "전남";
+            if (t == "경상북도") return "경북";
+            if (t == "경상남도") return "경남";
+            return t;
+        }
+
+        private static bool KmaAddressMatchesQuery(string address, string query)
+        {
+            if (string.IsNullOrEmpty(address) || string.IsNullOrEmpty(query)) return false;
+            string[] tokens = query.Split(new char[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0) return false;
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                string norm = NormalizeKmaAddrToken(tokens[i]);
+                if (norm.Length == 0) continue;
+                if (address.IndexOf(norm, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         private Dictionary<string, object> FetchKmaWeather(string place, out bool koreaOnly, out bool notFound)
         {
             koreaOnly = false;
@@ -836,12 +876,7 @@ namespace NaverWeatherWidget
                 string dc = TryGetString(it, "dongCode").Trim();
                 if (dc.Length != 10) continue;
                 string addr = TryGetString(it, "address").Trim();
-                if (string.IsNullOrEmpty(dongCode))
-                {
-                    dongCode = dc;
-                    fallbackAddr = addr;
-                }
-                if (!string.IsNullOrEmpty(addr) && addr.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (KmaAddressMatchesQuery(addr, query))
                 {
                     dongCode = dc;
                     fallbackAddr = addr;
@@ -850,7 +885,8 @@ namespace NaverWeatherWidget
             }
             if (dongCode.Length != 10)
             {
-                _app.Log("weather", "error kma_bad_dongcode place=" + place);
+                _app.Log("weather", "error kma_addr_mismatch place=" + place);
+                notFound = true;
                 return null;
             }
 

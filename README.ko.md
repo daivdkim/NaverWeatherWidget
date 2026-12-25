@@ -19,7 +19,7 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases)에서 최신 포터블 `.zip` 파일을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
@@ -67,10 +67,10 @@ build.cmd
 개인 설정, 로그, WebView2 프로필이 제외된 깨끗한 배포용 `.zip`을 만들려면 아래 스크립트를 실행합니다:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
 ```
 
-실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.0-win-x64.zip`을 생성합니다. 이 파일을 GitHub Releases에 첨부하면 사용자가 빌드 없이 바로 실행할 수 있습니다.
+실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.1-win-x64.zip`을 생성합니다. 이 파일을 GitHub Releases에 첨부하면 사용자가 빌드 없이 바로 실행할 수 있습니다.
 
 ## 주요 기능 (Features)
 

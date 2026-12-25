@@ -19,7 +19,7 @@ NaverWeatherWidget displays current weather conditions, hourly temperature trend
 Download the latest portable archive from [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases), extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
@@ -67,10 +67,10 @@ If any of the three WebView2 DLLs is missing from `bin\`, `build.cmd` automatica
 To produce a clean, distributable release archive without personal configuration, logs, or WebView2 profile data:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
 ```
 
-This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.0-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload this zip as a GitHub Release asset.
+This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.1-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload this zip as a GitHub Release asset.
 
 ## Features
 

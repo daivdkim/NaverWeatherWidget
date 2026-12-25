@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("NaverWeatherWidget")]
 [assembly: AssemblyProduct("NaverWeatherWidget")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace NaverWeatherWidget
 {
@@ -182,7 +182,7 @@ namespace NaverWeatherWidget
             }
             catch { }
             DevToolsEnabled = devTools;
-            Log("app", "start standalone weather v1.1.0 root=" + RootDir + " devtools=" + DevToolsEnabled);
+            Log("app", "start standalone weather v1.1.1 root=" + RootDir + " devtools=" + DevToolsEnabled);
 
             _formIconObj = LoadAppIcon(SystemInformation.IconSize);
             _trayIconObj = LoadAppIcon(SystemInformation.SmallIconSize);

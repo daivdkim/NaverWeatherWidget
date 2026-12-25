@@ -818,7 +818,17 @@
   function selectSuggestion(item) {
     if (!item) return;
     const label = item.display || item.name || "";
+    const isKr = String(item.countryCode || "").toUpperCase() === "KR";
     closePlacePopover();
+    if (isKr && provider !== "openmeteo") {
+      const placeNameOnly = String(item.name || label).trim();
+      showToast(isEn() ? ("Loading " + placeNameOnly + "…") : (placeNameOnly + " 날씨 불러오는 중…"), false, 2000);
+      postHost({
+        type: "setPlace",
+        place: placeNameOnly
+      });
+      return;
+    }
     showToast(isEn() ? ("Loading " + label + "…") : (label + " 날씨 불러오는 중…"), false, 2000);
     postHost({
       type: "setPlace",
