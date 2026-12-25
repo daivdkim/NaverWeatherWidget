@@ -31,6 +31,8 @@
         <button id="menuPlace" class="menu-item" type="button">지역 변경</button>
         <button id="menuOpenNaver" class="menu-item" type="button">네이버 날씨 열기</button>
         <button id="menuLang" class="menu-item" type="button">Language: English</button>
+        <button id="menuProvider" class="menu-item" type="button">소스: 자동</button>
+        <button id="menuUnit" class="menu-item" type="button">단위: °C</button>
         <div class="menu-sep"></div>
         <button id="menuTopMost" class="menu-item" type="button">
           <span id="menuTopMostLabel">항상 위에 고정</span>
@@ -48,7 +50,7 @@
       <div class="hero-left">
         <img id="curIcon" class="cur-icon" src="assets/icons/overcast.svg" width="54" height="54" alt="" />
         <div class="temp-wrap">
-          <span id="curTemp" class="cur-temp">--</span><span class="cur-deg">°</span>
+          <span id="curTemp" class="cur-temp">--</span><span id="curDeg" class="cur-deg">°</span>
         </div>
       </div>
       <div class="hero-right">
@@ -110,7 +112,7 @@
         <span id="placePopTitle" class="pop-title">지역 변경</span>
         <button id="placeCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
       </div>
-      <input id="placeInput" class="pop-input" type="text" placeholder="예: 서울, 강남구, 부산" autocomplete="off" spellcheck="false" />
+      <input id="placeInput" class="pop-input" type="text" placeholder="예: 서울, 부산, New York, Tokyo" autocomplete="off" spellcheck="false" />
       <div class="pop-actions">
         <button id="placeCancelBtn" class="btn-ghost" type="button">취소</button>
         <button id="placeSaveBtn" class="btn-primary" type="button">적용</button>

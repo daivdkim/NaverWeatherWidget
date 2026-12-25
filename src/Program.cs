@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -46,6 +47,8 @@ namespace NaverWeatherWidget
     public class WeatherAppConfig
     {
         public string lang = "ko"; // "ko" | "en"
+        public string provider = "auto"; // "auto" | "naver" | "openmeteo"
+        public string unit = "c"; // "c" | "f"
         public WeatherConfig weather = new WeatherConfig();
     }
 
@@ -126,6 +129,13 @@ namespace NaverWeatherWidget
         private ToolStripMenuItem _miLang;
         private ToolStripMenuItem _miLangKo;
         private ToolStripMenuItem _miLangEn;
+        private ToolStripMenuItem _miProvider;
+        private ToolStripMenuItem _miProvAuto;
+        private ToolStripMenuItem _miProvNaver;
+        private ToolStripMenuItem _miProvOpenMeteo;
+        private ToolStripMenuItem _miUnit;
+        private ToolStripMenuItem _miUnitC;
+        private ToolStripMenuItem _miUnitF;
         private ToolStripMenuItem _miPos;
         private ToolStripMenuItem _miPosBottomRight;
         private ToolStripMenuItem _miPosTopRight;
@@ -242,6 +252,30 @@ namespace NaverWeatherWidget
             _miLang.DropDownItems.Add(_miLangKo);
             _miLang.DropDownItems.Add(_miLangEn);
 
+            _miProvider = new ToolStripMenuItem("날씨 소스 (Source)");
+            _miProvAuto = new ToolStripMenuItem("자동 (한국/해외)");
+            _miProvAuto.CheckOnClick = false;
+            _miProvAuto.Click += delegate { SetProvider("auto"); };
+            _miProvNaver = new ToolStripMenuItem("네이버 날씨 (한국)");
+            _miProvNaver.CheckOnClick = false;
+            _miProvNaver.Click += delegate { SetProvider("naver"); };
+            _miProvOpenMeteo = new ToolStripMenuItem("Open-Meteo (전 세계)");
+            _miProvOpenMeteo.CheckOnClick = false;
+            _miProvOpenMeteo.Click += delegate { SetProvider("openmeteo"); };
+            _miProvider.DropDownItems.Add(_miProvAuto);
+            _miProvider.DropDownItems.Add(_miProvNaver);
+            _miProvider.DropDownItems.Add(_miProvOpenMeteo);
+
+            _miUnit = new ToolStripMenuItem("온도 단위 (Unit)");
+            _miUnitC = new ToolStripMenuItem("섭씨 (°C)");
+            _miUnitC.CheckOnClick = false;
+            _miUnitC.Click += delegate { SetUnit("c"); };
+            _miUnitF = new ToolStripMenuItem("화씨 (°F)");
+            _miUnitF.CheckOnClick = false;
+            _miUnitF.Click += delegate { SetUnit("f"); };
+            _miUnit.DropDownItems.Add(_miUnitC);
+            _miUnit.DropDownItems.Add(_miUnitF);
+
             _miPos = new ToolStripMenuItem("위치·크기 초기화");
             _miPosBottomRight = new ToolStripMenuItem("우측 하단");
             _miPosBottomRight.Click += delegate { SetWidgetVisible(true); ApplyPresetBounds("bottomRight"); };
@@ -263,6 +297,8 @@ namespace NaverWeatherWidget
             menu.Items.Add(_miTopMost);
             menu.Items.Add(_miAutoStart);
             menu.Items.Add(_miLang);
+            menu.Items.Add(_miProvider);
+            menu.Items.Add(_miUnit);
             menu.Items.Add(_miPos);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_miExit);
@@ -285,6 +321,30 @@ namespace NaverWeatherWidget
             ApplyTrayLanguage();
             SyncTrayChecks();
             if (_weatherForm != null && !_weatherForm.IsDisposed) _weatherForm.OnLanguageChanged();
+        }
+
+        public void SetProvider(string provider)
+        {
+            string norm = "auto";
+            if (provider == "naver") norm = "naver";
+            else if (provider == "openmeteo") norm = "openmeteo";
+            if (Config.provider == norm) return;
+            Config.provider = norm;
+            SaveConfig();
+            Log("app", "provider=" + norm);
+            SyncTrayChecks();
+            if (_weatherForm != null && !_weatherForm.IsDisposed) _weatherForm.OnProviderChanged();
+        }
+
+        public void SetUnit(string unit)
+        {
+            string norm = (unit == "f") ? "f" : "c";
+            if (Config.unit == norm) return;
+            Config.unit = norm;
+            SaveConfig();
+            Log("app", "unit=" + norm);
+            SyncTrayChecks();
+            if (_weatherForm != null && !_weatherForm.IsDisposed) _weatherForm.OnUnitChanged();
         }
 
         public Rectangle GetPresetBounds(string preset)
@@ -412,6 +472,13 @@ namespace NaverWeatherWidget
             _miTopMost.Text = en ? "Always on Top" : "항상 위에 고정";
             _miAutoStart.Text = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
             _miLang.Text = en ? "Language" : "언어 (Language)";
+            if (_miProvider != null) _miProvider.Text = en ? "Weather Source" : "날씨 소스 (Source)";
+            if (_miProvAuto != null) _miProvAuto.Text = en ? "Auto (Korea / Global)" : "자동 (한국/해외)";
+            if (_miProvNaver != null) _miProvNaver.Text = en ? "Naver Weather (Korea)" : "네이버 날씨 (한국)";
+            if (_miProvOpenMeteo != null) _miProvOpenMeteo.Text = en ? "Open-Meteo (Global)" : "Open-Meteo (전 세계)";
+            if (_miUnit != null) _miUnit.Text = en ? "Temperature Unit" : "온도 단위 (Unit)";
+            if (_miUnitC != null) _miUnitC.Text = en ? "Celsius (°C)" : "섭씨 (°C)";
+            if (_miUnitF != null) _miUnitF.Text = en ? "Fahrenheit (°F)" : "화씨 (°F)";
             _miPos.Text = en ? "Reset Position / Size" : "위치·크기 초기화";
             _miPosBottomRight.Text = en ? "Bottom Right" : "우측 하단";
             _miPosTopRight.Text = en ? "Top Right" : "우측 상단";
@@ -455,6 +522,11 @@ namespace NaverWeatherWidget
                 if (_miAutoStart != null) _miAutoStart.Checked = IsAutoStartEnabled();
                 if (_miLangKo != null) _miLangKo.Checked = (Config.lang != "en");
                 if (_miLangEn != null) _miLangEn.Checked = (Config.lang == "en");
+                if (_miProvAuto != null) _miProvAuto.Checked = (Config.provider != "naver" && Config.provider != "openmeteo");
+                if (_miProvNaver != null) _miProvNaver.Checked = (Config.provider == "naver");
+                if (_miProvOpenMeteo != null) _miProvOpenMeteo.Checked = (Config.provider == "openmeteo");
+                if (_miUnitC != null) _miUnitC.Checked = (Config.unit != "f");
+                if (_miUnitF != null) _miUnitF.Checked = (Config.unit == "f");
             }
             finally
             {
@@ -511,6 +583,31 @@ namespace NaverWeatherWidget
             return SystemIcons.Application;
         }
 
+        private static WeatherAppConfig CreateDefaultConfig()
+        {
+            WeatherAppConfig cfg = new WeatherAppConfig();
+            try
+            {
+                string uiLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+                if (!string.Equals(uiLang, "ko", StringComparison.OrdinalIgnoreCase))
+                {
+                    cfg.lang = "en";
+                    cfg.provider = "auto";
+                    cfg.weather.place = "Seoul";
+                    try
+                    {
+                        if (string.Equals(RegionInfo.CurrentRegion.TwoLetterISORegionName, "US", StringComparison.OrdinalIgnoreCase))
+                        {
+                            cfg.unit = "f";
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return cfg;
+        }
+
         private WeatherAppConfig LoadConfig()
         {
             try
@@ -522,14 +619,16 @@ namespace NaverWeatherWidget
                     if (cfg != null)
                     {
                         if (cfg.lang != "en") cfg.lang = "ko";
+                        if (cfg.provider != "naver" && cfg.provider != "openmeteo") cfg.provider = "auto";
+                        if (cfg.unit != "f") cfg.unit = "c";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
-                        if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = "서울";
+                        if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "en") ? "Seoul" : "서울";
                         return cfg;
                     }
                 }
             }
             catch { }
-            return new WeatherAppConfig();
+            return CreateDefaultConfig();
         }
 
         public void SaveConfig()

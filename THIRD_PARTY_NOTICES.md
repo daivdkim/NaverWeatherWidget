@@ -13,6 +13,15 @@ This project uses or distributes the following third-party components and origin
 - **License**: Microsoft Edge WebView2 SDK License (BSD-style redistribution terms provided inside the NuGet package `LICENSE.txt` and at https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50/License)
 - **Copyright**: Copyright (c) Microsoft Corporation. All rights reserved.
 
+## Open-Meteo Weather & Air Quality APIs
+
+- **Service**: [Open-Meteo](https://open-meteo.com/) (used for global cities and automatic fallback when Naver Weather results are unavailable)
+- **Endpoints**:
+  - Geocoding API: `https://geocoding-api.open-meteo.com/`
+  - Weather Forecast API: `https://api.open-meteo.com/`
+  - Air Quality API: `https://air-quality-api.open-meteo.com/`
+- **License**: Weather data provided by Open-Meteo.com under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Project Artwork & Weather Icons
 
 - **Files**:

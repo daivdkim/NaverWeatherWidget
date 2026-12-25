@@ -5,9 +5,14 @@
 
 English | [한국어](README.ko.md)
 
-NaverWeatherWidget displays current weather conditions, hourly temperature trends, air quality/UV/sunrise-sunset badges, and a 10-day weekly forecast right on your Windows desktop. It stays out of the way in the system tray, snaps magnetically to screen edges, and switches cleanly between Korean and English (including Hangul place-name romanization).
+NaverWeatherWidget displays current weather conditions, hourly temperature trends, air quality/UV/sunrise-sunset badges, and a 10-day weekly forecast right on your Windows desktop. It supports both **Korea (Naver Weather)** and **worldwide cities (Open-Meteo)** with automatic routing, switches cleanly between Korean/English and `°C`/`°F`, stays out of the way in the system tray, and snaps magnetically to screen edges.
 
-![NaverWeatherWidget screenshot](docs/screenshot.png)
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshot.png" alt="NaverWeatherWidget Korean mode (Naver Weather)" width="380" /><br /><sub>Korean · Naver Weather · °C</sub></td>
+    <td align="center"><img src="docs/screenshot-en.png" alt="NaverWeatherWidget Global mode (Open-Meteo)" width="380" /><br /><sub>English · Open-Meteo · °F</sub></td>
+  </tr>
+</table>
 
 ## Installing / Getting started
 
@@ -25,7 +30,9 @@ On launch, the widget appears near the bottom-right corner of your primary monit
 
 - **Operating System**: Windows 10 or Windows 11 (x64)
 - **Runtime**: .NET Framework 4.x (preinstalled on Windows 10/11) and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (preinstalled on Windows 11 and most Windows 10 systems)
-- **First launch**: `bin\config.json` and `bin\weather_cache.json` are generated automatically. No API keys or login credentials are required.
+- **First launch & OS locale defaults**: `bin\config.json` and `bin\weather_cache.json` are generated automatically with no API keys or login credentials required.
+  - Korean Windows (`ko`): defaults to `lang: "ko"`, `place: "서울"`, `provider: "auto"`, `unit: "c"`.
+  - Non-Korean Windows: defaults to `lang: "en"`, `place: "Seoul"`, `provider: "auto"`, and `unit: "f"` for US region (otherwise `"c"`).
 - **Auto-start**: Right-click the tray icon and toggle **Start with Windows** to register or remove the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry.
 
 ## Developing
@@ -71,6 +78,8 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Status badges**: Color-coded PM10, PM2.5, UV index, and sunrise/sunset pills.
 * **Scrollable hourly forecast**: SVG temperature curve with color-coded day transitions, mouse-wheel scrolling, and automatic horizontal alignment on resize.
 * **10-day weekly forecast**: Compact 2-column layout with AM/PM precipitation probabilities, icons, and aligned low/high temperatures.
+* **Korea + Global weather providers**: `Auto` mode routes Korean locations to Naver Weather and international cities (or Korean names of overseas cities like `뉴욕` / `도쿄`) to [Open-Meteo](https://open-meteo.com/). You can also pin `Naver` or `Open-Meteo` manually from the `⋮` menu or tray.
+* **°C / °F temperature unit toggle**: Switch between Celsius and Fahrenheit instantly without re-fetching data (including temperature difference vs. yesterday and feels-like values).
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
 * **Safe location switching & rate-limit friendly refresh**: Keeps the previous valid location until parsing succeeds, queues rapid location changes, maintains session cookies, and refreshes automatically every 10 minutes (5-minute focus cooldown).
 * **Borderless rounded card & magnetic snapping**: Draggable, resizable window that snaps to screen working-area edges and sibling widget windows (hold `Ctrl` or `Shift` to bypass snapping).
@@ -82,15 +91,30 @@ Settings are stored automatically in `bin\config.json` when you move, resize, or
 
 #### `lang`
 Type: `String` (`"ko"` | `"en"`)  
-Default: `"ko"`
+Default: `"ko"` on Korean Windows, `"en"` otherwise
 
 Controls the UI language for both the widget and the system tray menu. Setting `"en"` also romanizes Korean place names.
 
+#### `provider`
+Type: `String` (`"auto"` | `"naver"` | `"openmeteo"`)  
+Default: `"auto"`
+
+Selects the weather data source:
+- `"auto"`: Uses Naver Weather for Hangul queries and falls back to Open-Meteo if unavailable; uses Open-Meteo directly for non-Hangul global queries (e.g., `"New York"`, `"London"`, `"Tokyo"`).
+- `"naver"`: Forces Naver Weather.
+- `"openmeteo"`: Forces Open-Meteo worldwide.
+
+#### `unit`
+Type: `String` (`"c"` | `"f"`)  
+Default: `"f"` on US-region non-Korean Windows, `"c"` otherwise
+
+Controls the displayed temperature unit (`°C` or `°F`).
+
 #### `weather.place`
 Type: `String`  
-Default: `"서울"`
+Default: `"서울"` on Korean Windows, `"Seoul"` otherwise
 
-Location query sent to Naver Weather (for example `"서울"`, `"강남구"`, or `"부산"`).
+Location query (Korean districts such as `"서울"` / `"강남구"` / `"부산"`, or global cities such as `"New York"` / `"London"` / `"Tokyo"` / `"뉴욕"`).
 
 #### `weather.x`, `weather.y`, `weather.w`, `weather.h`
 Type: `Number`  
@@ -113,9 +137,11 @@ Controls whether the widget window is shown on startup.
 Example `bin\config.json`:
 ```json
 {
-  "lang": "ko",
+  "lang": "en",
+  "provider": "auto",
+  "unit": "f",
   "weather": {
-    "place": "서울",
+    "place": "New York",
     "x": 1380,
     "y": 435,
     "w": 540,
@@ -140,10 +166,11 @@ If you'd like to contribute, please fork the repository and use a feature branch
 - Issue tracker: https://github.com/daivdkim/NaverWeatherWidget/issues
 - Releases: https://github.com/daivdkim/NaverWeatherWidget/releases
 - Microsoft Edge WebView2 Runtime: https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+- Open-Meteo (global weather & air quality data): https://open-meteo.com/
 
 ## Disclaimer
 
-NaverWeatherWidget is an unofficial, independent desktop widget created for personal and educational use. It is **not** affiliated with, endorsed by, or sponsored by NAVER Corp. Weather data is retrieved by parsing public Naver search result pages, so upstream HTML changes or rate limits may temporarily affect availability.
+NaverWeatherWidget is an unofficial, independent desktop widget created for personal and educational use. It is **not** affiliated with, endorsed by, or sponsored by NAVER Corp. Naver Weather data is retrieved by parsing public Naver search result pages, so upstream HTML changes or rate limits may temporarily affect availability. Global weather, geocoding, and air quality data are provided by [Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Licensing
 

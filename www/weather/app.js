@@ -16,6 +16,8 @@
   const menuPlace = document.getElementById("menuPlace");
   const menuOpenNaver = document.getElementById("menuOpenNaver");
   const menuLang = document.getElementById("menuLang");
+  const menuProvider = document.getElementById("menuProvider");
+  const menuUnit = document.getElementById("menuUnit");
   const menuTopMost = document.getElementById("menuTopMost");
   const menuTopMostLabel = document.getElementById("menuTopMostLabel");
   const menuTopMostCheck = document.getElementById("menuTopMostCheck");
@@ -31,6 +33,7 @@
 
   const curIcon = document.getElementById("curIcon");
   const curTemp = document.getElementById("curTemp");
+  const curDeg = document.getElementById("curDeg");
   const condLine = document.getElementById("condLine");
   const metaLine = document.getElementById("metaLine");
 
@@ -106,6 +109,9 @@
 
   // State & i18n
   let lang = "ko";
+  let provider = "auto";
+  let unit = "c";
+  let currentSource = "naver";
   function isEn() { return lang === "en"; }
   let currentPlace = "서울";
   const ICON_MAP = {
@@ -154,7 +160,39 @@
   };
   function resolveIconSrc(code) {
     const key = String(code || "").trim();
-    return "assets/icons/" + (ICON_MAP[key] || "overcast") + ".svg";
+    if (ICON_MAP[key]) return "assets/icons/" + ICON_MAP[key] + ".svg";
+    if (/^[a-z0-9-]+$/.test(key)) return "assets/icons/" + key + ".svg";
+    return "assets/icons/overcast.svg";
+  }
+
+  function formatTempVal(val, isDecimal) {
+    if (val === "" || val == null) return isDecimal ? "--" : "-";
+    const c = Number(val);
+    if (!isFinite(c)) return String(val);
+    const out = (unit === "f") ? (c * 9 / 5 + 32) : c;
+    return isDecimal ? out.toFixed(1) : String(Math.round(out));
+  }
+
+  function formatTempDiff(diffStr) {
+    const raw = String(diffStr || "").trim();
+    if (!raw) return "";
+    if (unit !== "f") return raw;
+    const m = /^([\d.]+)/.exec(raw);
+    if (!m) return raw;
+    const d = Number(m[1]);
+    if (!isFinite(d)) return raw;
+    return (d * 9 / 5).toFixed(1) + "°";
+  }
+
+  function formatFeel(feelStr) {
+    const raw = String(feelStr || "").trim();
+    if (!raw || raw === "-") return "-";
+    if (unit !== "f") return raw;
+    const m = /^(-?[\d.]+)/.exec(raw);
+    if (!m) return raw;
+    const c = Number(m[1]);
+    if (!isFinite(c)) return raw;
+    return (c * 9 / 5 + 32).toFixed(1) + "°";
   }
   let lastWeatherData = null;
   let placeOpen = false;
@@ -248,6 +286,8 @@
     if (!isEn()) return raw;
     if (raw === "내일") return "Tmrw";
     if (raw === "모레") return "Day 2";
+    const dm = /^(\d{1,2})일$/.exec(raw);
+    if (dm) return "D" + dm[1];
     const m = /^(\d{1,2})시$/.exec(raw);
     if (m) return m[1] + "h";
     return raw;
@@ -330,8 +370,19 @@
     document.title = en ? "Naver Weather" : "네이버 날씨";
     menuRefresh.textContent = en ? "Refresh" : "새로고침";
     menuPlace.textContent = en ? "Change Location" : "지역 변경";
-    menuOpenNaver.textContent = en ? "Open Naver Weather" : "네이버 날씨 열기";
+    menuOpenNaver.textContent = currentSource === "openmeteo"
+      ? (en ? "Open Weather on Web" : "웹에서 날씨 보기")
+      : (en ? "Open Naver Weather" : "네이버 날씨 열기");
     menuLang.textContent = en ? "언어: 한국어" : "Language: English";
+    if (menuProvider) {
+      const provLabel = provider === "openmeteo"
+        ? "Open-Meteo"
+        : (provider === "naver" ? (en ? "Naver" : "네이버") : (en ? "Auto" : "자동"));
+      menuProvider.textContent = (en ? "Source: " : "소스: ") + provLabel;
+    }
+    if (menuUnit) {
+      menuUnit.textContent = (en ? "Unit: " : "단위: ") + (unit === "f" ? "°F" : "°C");
+    }
     menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
     menuPosBottomRight.textContent = en ? "Snap to Bottom Right" : "우측 하단으로";
     menuResetPos.textContent = en ? "Center on Screen" : "화면 중앙으로";
@@ -343,7 +394,7 @@
     hourlyTitle.textContent = en ? "Hourly Forecast" : "시간별 예보";
     weeklyTitle.textContent = en ? "Weekly Forecast" : "주간예보";
     placePopTitle.textContent = en ? "Change Location" : "지역 변경";
-    placeInput.placeholder = en ? "e.g., Seoul, 강남구, 부산" : "예: 서울, 강남구, 부산";
+    placeInput.placeholder = en ? "e.g., New York, London, Tokyo, Seoul" : "예: 서울, 부산, New York, Tokyo";
     placeCancelBtn.textContent = en ? "Cancel" : "취소";
     placeSaveBtn.textContent = en ? "Apply" : "적용";
   }
@@ -485,7 +536,7 @@
       tEl.className = "h-temp";
       tEl.style.width = stepX + "px";
       tEl.style.top = Math.max(0, Math.round(pts[i].y - 19)) + "px";
-      tEl.textContent = h.temp + "°";
+      tEl.textContent = formatTempVal(h.temp, false) + "°";
       item.appendChild(tEl);
 
       const img = document.createElement("img");
@@ -578,13 +629,13 @@
       tempsCol.className = "wk-temps";
       const lo = document.createElement("span");
       lo.className = "wk-lo";
-      lo.textContent = (d.low !== "" && d.low != null ? d.low : "-") + "°";
+      lo.textContent = (d.low !== "" && d.low != null ? formatTempVal(d.low, false) : "-") + "°";
       const sl = document.createElement("span");
       sl.className = "wk-slash";
       sl.textContent = "/";
       const hi = document.createElement("span");
       hi.className = "wk-hi";
-      hi.textContent = (d.high !== "" && d.high != null ? d.high : "-") + "°";
+      hi.textContent = (d.high !== "" && d.high != null ? formatTempVal(d.high, false) : "-") + "°";
       tempsCol.appendChild(lo);
       tempsCol.appendChild(sl);
       tempsCol.appendChild(hi);
@@ -607,12 +658,13 @@
     placeName.textContent = translatePlace(w.displayPlace || currentPlace);
     placeBtn.dataset.tip = (isEn() ? "Change Location" : "지역 변경") + (w.upd ? ((isEn() ? " (Updated " : " (최근 갱신 ") + w.upd + ")") : "");
     curIcon.src = resolveIconSrc(w.icon);
-    curTemp.textContent = (w.temp !== "" && w.temp != null) ? w.temp : "--";
+    curTemp.textContent = (w.temp !== "" && w.temp != null) ? formatTempVal(w.temp, true) : "--";
+    if (curDeg) curDeg.textContent = (unit === "f") ? "°F" : "°";
 
     let cmpHtml = "";
     if (isEn()) {
       if (w.cmpDiff) {
-        cmpHtml += '<b class="cmp-num">' + escHtml(w.cmpDiff) + '</b>';
+        cmpHtml += '<b class="cmp-num">' + escHtml(formatTempDiff(w.cmpDiff)) + '</b>';
         if (w.cmpDir === "up") cmpHtml += ' <span class="cmp-up">↑</span>';
         else if (w.cmpDir === "down") cmpHtml += ' <span class="cmp-down">↓</span>';
         cmpHtml += ' <span class="sub-lbl">vs. yday</span>';
@@ -622,7 +674,7 @@
     } else {
       cmpHtml = '<span class="sub-lbl">어제보다</span> ';
       if (w.cmpDiff) {
-        cmpHtml += '<b class="cmp-num">' + escHtml(w.cmpDiff) + '</b>';
+        cmpHtml += '<b class="cmp-num">' + escHtml(formatTempDiff(w.cmpDiff)) + '</b>';
         if (w.cmpDir === "up") cmpHtml += ' <span class="cmp-up">↑</span>';
         else if (w.cmpDir === "down") cmpHtml += ' <span class="cmp-down">↓</span>';
       } else {
@@ -634,7 +686,7 @@
       '<span class="cond-bold">' + escHtml(translateCond(w.cond || "-")) + '</span>';
 
     let metaHtml =
-      '<span class="sub-lbl">' + (isEn() ? "Feels" : "체감") + '</span> <b>' + escHtml(w.feel || "-") + '</b>' +
+      '<span class="sub-lbl">' + (isEn() ? "Feels" : "체감") + '</span> <b>' + escHtml(formatFeel(w.feel)) + '</b>' +
       '<span class="dot-sep">·</span>' +
       '<span class="sub-lbl">' + (isEn() ? "Humidity" : "습도") + '</span> <b>' + escHtml(w.hum || "-") + '</b>';
     if (w.windDir && w.windSpd) {
@@ -727,6 +779,20 @@
     moreMenu.classList.add("hidden");
     postHost({ type: "setLang", lang: isEn() ? "ko" : "en" });
   });
+  if (menuProvider) {
+    menuProvider.addEventListener("click", function () {
+      moreMenu.classList.add("hidden");
+      const next = provider === "auto" ? "openmeteo" : (provider === "openmeteo" ? "naver" : "auto");
+      postHost({ type: "setProvider", provider: next });
+      showToast(isEn() ? "Switching weather source…" : "날씨 소스 전환 중…", false, 1600);
+    });
+  }
+  if (menuUnit) {
+    menuUnit.addEventListener("click", function () {
+      moreMenu.classList.add("hidden");
+      postHost({ type: "setUnit", unit: unit === "f" ? "c" : "f" });
+    });
+  }
   menuTopMost.addEventListener("click", function () {
     moreMenu.classList.add("hidden");
     postHost({ type: "toggleTopMost" });
@@ -809,6 +875,10 @@
       if (msg.type === "state") {
         if (msg.config) {
           if (msg.config.lang === "en" || msg.config.lang === "ko") lang = msg.config.lang;
+          if (msg.config.provider === "auto" || msg.config.provider === "naver" || msg.config.provider === "openmeteo") {
+            provider = msg.config.provider;
+          }
+          if (msg.config.unit === "c" || msg.config.unit === "f") unit = msg.config.unit;
           if (typeof msg.config.topMost === "boolean") {
             menuTopMostCheck.textContent = msg.config.topMost ? "✓" : "";
           }
@@ -816,6 +886,11 @@
             currentPlace = msg.config.place;
             placeName.textContent = translatePlace(currentPlace);
           }
+        }
+        if (msg.weather && msg.weather.source) {
+          currentSource = msg.weather.source;
+        } else {
+          currentSource = (provider === "openmeteo") ? "openmeteo" : "naver";
         }
         applyI18n();
         if (msg.weather) renderWeather(msg.weather);

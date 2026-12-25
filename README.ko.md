@@ -5,9 +5,14 @@
 
 [English](README.md) | 한국어
 
-NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초미세먼지·자외선·일출/일몰 배지, 10일 주간예보를 바탕화면에 깔끔하게 띄워주는 경량 위젯입니다. 시스템 트레이에서 간편하게 제어할 수 있고, 화면 가장자리에 자석처럼 스냅되며, 한국어/영어 전환(한글 지역명 로마자 변환 포함)을 지원합니다.
+NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초미세먼지·자외선·일출/일몰 배지, 10일 주간예보를 바탕화면에 깔끔하게 띄워주는 경량 위젯입니다. **한국(네이버 날씨)**과 **해외 전 세계 도시(Open-Meteo)**를 자동으로 전환해 지원하며, 한/영 언어 및 `°C`/`°F` 온도 단위 전환, 시스템 트레이 제어, 화면 가장자리 자석 스냅 기능을 제공합니다.
 
-![NaverWeatherWidget 스크린샷](docs/screenshot.png)
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshot.png" alt="NaverWeatherWidget 한국어 모드 (네이버 날씨)" width="380" /><br /><sub>한국어 · 네이버 날씨 · °C</sub></td>
+    <td align="center"><img src="docs/screenshot-en.png" alt="NaverWeatherWidget 글로벌 모드 (Open-Meteo)" width="380" /><br /><sub>English · Open-Meteo · °F</sub></td>
+  </tr>
+</table>
 
 ## 설치 및 시작하기 (Installing / Getting started)
 
@@ -25,7 +30,9 @@ cd .\NaverWeatherWidget
 
 - **운영체제**: Windows 10 또는 Windows 11 (x64)
 - **런타임**: .NET Framework 4.x (Windows 기본 내장) 및 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (Windows 11 및 대부분의 Windows 10 환경에 기본 포함)
-- **최초 실행**: `bin\config.json`과 `bin\weather_cache.json`이 자동 생성됩니다. 별도의 API 키나 로그인 설정은 필요 없습니다.
+- **최초 실행 및 OS 언어 자동 감지**: `bin\config.json`과 `bin\weather_cache.json`이 자동 생성되며 별도의 API 키나 로그인 설정은 필요 없습니다.
+  - 한국어 Windows(`ko`): `lang: "ko"`, `place: "서울"`, `provider: "auto"`, `unit: "c"`.
+  - 비한국어 Windows: `lang: "en"`, `place: "Seoul"`, `provider: "auto"`, 미국 지역은 `unit: "f"` (그 외 `"c"`).
 - **자동 실행**: 트레이 아이콘 우클릭 메뉴의 **Windows 시작 시 자동 실행** 항목으로 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 등록/해제를 전환할 수 있습니다.
 
 ## 개발 (Developing)
@@ -71,6 +78,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 * **상태 배지**: 미세먼지(PM10), 초미세먼지(PM2.5), 자외선(UV), 일출/일몰 색상 구분 배지.
 * **시간별 예보**: SVG 기온 곡선, 날짜 전환 색상 표시, 마우스 휠 가로 스크롤 및 창 크기 조절 시 자동 정렬.
 * **10일 주간예보**: 오전/오후 강수확률·아이콘과 두 자리 영하 기온까지 정렬되는 2열 레이아웃.
+* **국내 + 해외 날씨 소스 지원**: `자동` 모드에서는 한글 지역명을 네이버 날씨로 조회하고, 결과가 없는 해외 한글 도시명(`뉴욕`, `도쿄` 등)이나 영문 도시명(`New York`, `London`, `Tokyo` 등)은 [Open-Meteo](https://open-meteo.com/)로 자동 조회합니다. `⋮` 메뉴나 트레이에서 `네이버` / `Open-Meteo`를 직접 고정할 수도 있습니다.
+* **°C / °F 온도 단위 전환**: 재조회 없이 섭씨·화씨를 즉시 전환합니다(어제 대비 기온 차, 체감온도, 시간별·주간 예보 모두 반영).
 * **한/영 전환**: `⋮` 메뉴 또는 트레이에서 즉시 전환. 영어 모드에서는 날씨 상태·풍향·항목명 번역과 한글 지역명 로마자 변환을 지원합니다.
 * **안전한 지역 변경 및 요청 보호**: 파싱 성공 전에는 기존 지역을 덮어쓰지 않고, 연속 입력은 큐로 처리합니다. 쿠키 세션을 유지하며 자동 갱신 10분 / 포커스 쿨다운 5분으로 차단 위험을 낮췄습니다.
 * **테두리 없는 둥근 카드 & 자석 스냅**: 화면 작업 영역 가장자리와 인접 위젯 창에 스냅되며, `Ctrl` 또는 `Shift`를 누른 채 드래그하면 스냅을 일시 해제합니다.
@@ -82,15 +91,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 
 #### `lang`
 Type: `String` (`"ko"` | `"en"`)  
-Default: `"ko"`
+Default: 한국어 Windows `"ko"`, 그 외 `"en"`
 
 위젯과 시스템 트레이 메뉴의 언어를 지정합니다. `"en"`으로 설정하면 한글 지역명도 로마자로 표시됩니다.
 
+#### `provider`
+Type: `String` (`"auto"` | `"naver"` | `"openmeteo"`)  
+Default: `"auto"`
+
+날씨 데이터 소스를 선택합니다:
+- `"auto"`: 한글 지역명은 네이버 날씨를 우선 조회하고, 결과가 없으면 Open-Meteo로 자동 전환합니다. 영문 등 비한글 도시명은 Open-Meteo로 바로 조회합니다.
+- `"naver"`: 네이버 날씨만 사용합니다.
+- `"openmeteo"`: 전 세계 Open-Meteo API만 사용합니다.
+
+#### `unit`
+Type: `String` (`"c"` | `"f"`)  
+Default: 미국 지역 비한국어 Windows `"f"`, 그 외 `"c"`
+
+표시 온도 단위(`°C` 또는 `°F`)를 지정합니다.
+
 #### `weather.place`
 Type: `String`  
-Default: `"서울"`
+Default: 한국어 Windows `"서울"`, 그 외 `"Seoul"`
 
-네이버 날씨 검색에 사용할 지역명입니다 (예: `"서울"`, `"강남구"`, `"부산"`).
+검색할 지역명입니다 (국내 `"서울"`, `"강남구"`, `"부산"` 또는 해외 `"New York"`, `"London"`, `"Tokyo"`, `"뉴욕"` 등).
 
 #### `weather.x`, `weather.y`, `weather.w`, `weather.h`
 Type: `Number`  
@@ -114,6 +138,8 @@ Default: `true`
 ```json
 {
   "lang": "ko",
+  "provider": "auto",
+  "unit": "c",
   "weather": {
     "place": "서울",
     "x": 1380,
@@ -140,10 +166,11 @@ Default: `true`
 - 이슈 트래커: https://github.com/daivdkim/NaverWeatherWidget/issues
 - 릴리스: https://github.com/daivdkim/NaverWeatherWidget/releases
 - Microsoft Edge WebView2 Runtime: https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+- Open-Meteo (전 세계 날씨·대기질 데이터): https://open-meteo.com/
 
 ## 면책 조항 (Disclaimer)
 
-NaverWeatherWidget은 개인 및 학습 목적으로 제작된 **비공식 독립 프로젝트**이며, 네이버(NAVER Corp.)와 무관합니다. 공개 검색 결과 HTML을 파싱하여 동작하므로 네이버 페이지 구조 변경이나 요청 제한에 따라 일시적으로 동작이 중단될 수 있습니다.
+NaverWeatherWidget은 개인 및 학습 목적으로 제작된 **비공식 독립 프로젝트**이며, 네이버(NAVER Corp.)와 무관합니다. 네이버 날씨 데이터는 공개 검색 결과 HTML을 파싱하여 동작하므로 네이버 페이지 구조 변경이나 요청 제한에 따라 일시적으로 동작이 중단될 수 있습니다. 해외 날씨·지오코딩·대기질 데이터는 [Open-Meteo.com](https://open-meteo.com/)에서 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 제공합니다.
 
 ## 라이선스 (Licensing)
 
