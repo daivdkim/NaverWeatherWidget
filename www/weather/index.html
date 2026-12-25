@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>네이버 날씨</title>
+  <title>Naver Weather</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app" class="card">
     <!-- Top Header (no refresh icon, default arrow drag cursor) -->
     <header class="header">
-      <button id="placeBtn" class="place-btn" type="button" data-tip="지역 변경">
-        <span id="placeName" class="place-name">서울</span>
+      <button id="placeBtn" class="place-btn" type="button" data-tip="Change Location">
+        <span id="placeName" class="place-name">Seoul</span>
         <svg class="place-caret" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
           <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
         </svg>
@@ -25,24 +25,68 @@
         </svg>
       </button>
 
-      <!-- More Options Menu -->
+      <!-- More Options Menu (Compact Linear Style) -->
       <div id="moreMenu" class="more-menu hidden" role="menu">
-        <button id="menuRefresh" class="menu-item" type="button">새로고침</button>
-        <button id="menuPlace" class="menu-item" type="button">지역 변경</button>
-        <button id="menuOpenNaver" class="menu-item" type="button">네이버 날씨 열기</button>
-        <button id="menuLang" class="menu-item" type="button">Language: English</button>
-        <button id="menuProvider" class="menu-item" type="button">소스: 자동</button>
-        <button id="menuUnit" class="menu-item" type="button">단위: °C</button>
+        <button id="menuRefresh" class="menu-item" type="button">Refresh</button>
+        <button id="menuPlace" class="menu-item" type="button">Change Location</button>
+        <button id="menuOpenNaver" class="menu-item" type="button">Open Weather on Web</button>
         <div class="menu-sep"></div>
-        <button id="menuTopMost" class="menu-item" type="button">
-          <span id="menuTopMostLabel">항상 위에 고정</span>
-          <span id="menuTopMostCheck" class="menu-check"></span>
-        </button>
-        <button id="menuPosBottomRight" class="menu-item" type="button">우측 하단으로</button>
-        <button id="menuResetPos" class="menu-item" type="button">화면 중앙으로</button>
+
+        <div class="menu-ctrl-row">
+          <span id="lblMenuSource" class="menu-ctrl-lbl">Weather source</span>
+          <div class="ln-select-wrap">
+            <button id="selSourceBtn" class="ln-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="selSourceVal">Auto</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+            <div id="popSource" class="ln-popover hidden" role="listbox">
+              <button type="button" class="ln-opt" data-ctrl="source" data-val="auto"><span>Auto</span><span class="ln-opt-chk"></span></button>
+              <button type="button" class="ln-opt" data-ctrl="source" data-val="naver"><span>Naver (Korea)</span><span class="ln-opt-chk"></span></button>
+              <button type="button" class="ln-opt" data-ctrl="source" data-val="openmeteo"><span>Open-Meteo (Global)</span><span class="ln-opt-chk"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-ctrl-row">
+          <span id="lblMenuUnit" class="menu-ctrl-lbl">Temperature unit</span>
+          <div class="ln-select-wrap">
+            <button id="selUnitBtn" class="ln-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="selUnitVal">°C</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+            <div id="popUnit" class="ln-popover hidden" role="listbox">
+              <button type="button" class="ln-opt" data-ctrl="unit" data-val="c"><span>Celsius (°C)</span><span class="ln-opt-chk"></span></button>
+              <button type="button" class="ln-opt" data-ctrl="unit" data-val="f"><span>Fahrenheit (°F)</span><span class="ln-opt-chk"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-ctrl-row">
+          <span id="lblMenuLang" class="menu-ctrl-lbl">Language</span>
+          <div class="ln-select-wrap">
+            <button id="selLangBtn" class="ln-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="selLangVal">English</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+            <div id="popLang" class="ln-popover hidden" role="listbox">
+              <button type="button" class="ln-opt" data-ctrl="lang" data-val="en"><span>English</span><span class="ln-opt-chk"></span></button>
+              <button type="button" class="ln-opt" data-ctrl="lang" data-val="ko"><span>한국어</span><span class="ln-opt-chk"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-ctrl-row">
+          <span id="menuTopMostLabel" class="menu-ctrl-lbl">Always on top</span>
+          <button id="menuTopMost" class="ln-toggle" type="button" role="switch" aria-checked="false" aria-label="Always on top">
+            <span class="ln-thumb"></span>
+          </button>
+        </div>
+
         <div class="menu-sep"></div>
-        <button id="menuOpenMeteo" class="menu-item menu-credit" type="button">데이터 출처: Open-Meteo.com</button>
-        <button id="menuExit" class="menu-item" type="button">숨기기</button>
+        <div class="menu-footer">
+          <button id="menuOpenMeteo" class="menu-credit-link" type="button">Open-Meteo.com ↗</button>
+          <button id="menuExit" class="menu-hide-btn" type="button">Hide</button>
+        </div>
       </div>
     </header>
 

@@ -15,14 +15,20 @@
   const menuRefresh = document.getElementById("menuRefresh");
   const menuPlace = document.getElementById("menuPlace");
   const menuOpenNaver = document.getElementById("menuOpenNaver");
-  const menuLang = document.getElementById("menuLang");
-  const menuProvider = document.getElementById("menuProvider");
-  const menuUnit = document.getElementById("menuUnit");
+  const lblMenuSource = document.getElementById("lblMenuSource");
+  const lblMenuUnit = document.getElementById("lblMenuUnit");
+  const lblMenuLang = document.getElementById("lblMenuLang");
+  const selSourceBtn = document.getElementById("selSourceBtn");
+  const selSourceVal = document.getElementById("selSourceVal");
+  const popSource = document.getElementById("popSource");
+  const selUnitBtn = document.getElementById("selUnitBtn");
+  const selUnitVal = document.getElementById("selUnitVal");
+  const popUnit = document.getElementById("popUnit");
+  const selLangBtn = document.getElementById("selLangBtn");
+  const selLangVal = document.getElementById("selLangVal");
+  const popLang = document.getElementById("popLang");
   const menuTopMost = document.getElementById("menuTopMost");
   const menuTopMostLabel = document.getElementById("menuTopMostLabel");
-  const menuTopMostCheck = document.getElementById("menuTopMostCheck");
-  const menuPosBottomRight = document.getElementById("menuPosBottomRight");
-  const menuResetPos = document.getElementById("menuResetPos");
   const menuOpenMeteo = document.getElementById("menuOpenMeteo");
   const menuExit = document.getElementById("menuExit");
   const lblPM10 = document.getElementById("lblPM10");
@@ -110,12 +116,12 @@
   document.addEventListener("keydown", hideTip);
 
   // State & i18n
-  let lang = "ko";
+  let lang = "en";
   let provider = "auto";
   let unit = "c";
   let currentSource = "naver";
   function isEn() { return lang === "en"; }
-  let currentPlace = "서울";
+  let currentPlace = "Seoul";
   const ICON_MAP = {
     wt1: "clear-day",
     wt2: "clear-night",
@@ -370,6 +376,83 @@
     return s.split(/\s+/).map(romanizeKoToken).join(" ");
   }
 
+  let openSelectKey = null;
+  let lastTopMost = false;
+
+  function closeSelectPopovers() {
+    openSelectKey = null;
+    if (popSource) popSource.classList.add("hidden");
+    if (popUnit) popUnit.classList.add("hidden");
+    if (popLang) popLang.classList.add("hidden");
+    if (selSourceBtn) selSourceBtn.setAttribute("aria-expanded", "false");
+    if (selUnitBtn) selUnitBtn.setAttribute("aria-expanded", "false");
+    if (selLangBtn) selLangBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleSelectPopover(key) {
+    const wasOpen = (openSelectKey === key);
+    closeSelectPopovers();
+    if (wasOpen) return;
+    openSelectKey = key;
+    if (key === "source" && popSource && selSourceBtn) {
+      popSource.classList.remove("hidden");
+      selSourceBtn.setAttribute("aria-expanded", "true");
+    } else if (key === "unit" && popUnit && selUnitBtn) {
+      popUnit.classList.remove("hidden");
+      selUnitBtn.setAttribute("aria-expanded", "true");
+    } else if (key === "lang" && popLang && selLangBtn) {
+      popLang.classList.remove("hidden");
+      selLangBtn.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function syncSelectControls() {
+    const en = isEn();
+    if (selSourceVal) {
+      selSourceVal.textContent = provider === "openmeteo"
+        ? "Open-Meteo"
+        : (provider === "naver" ? (en ? "Naver" : "네이버") : (en ? "Auto" : "자동"));
+    }
+    if (selUnitVal) selUnitVal.textContent = (unit === "f") ? "°F" : "°C";
+    if (selLangVal) selLangVal.textContent = en ? "English" : "한국어";
+
+    const optLabels = {
+      source: {
+        auto: en ? "Auto (Korea / Global)" : "자동 (한국/해외)",
+        naver: en ? "Naver (Korea)" : "네이버 (한국)",
+        openmeteo: en ? "Open-Meteo (Global)" : "Open-Meteo (해외)"
+      },
+      unit: {
+        c: en ? "Celsius (°C)" : "섭씨 (°C)",
+        f: en ? "Fahrenheit (°F)" : "화씨 (°F)"
+      },
+      lang: {
+        en: "English",
+        ko: "한국어"
+      }
+    };
+    const currentVals = { source: provider, unit: unit, lang: lang };
+
+    document.querySelectorAll(".ln-opt").forEach(function (btn) {
+      const ctrl = btn.dataset.ctrl;
+      const val = btn.dataset.val;
+      if (!ctrl || !val || !currentVals[ctrl]) return;
+      const selected = (currentVals[ctrl] === val);
+      btn.classList.toggle("sel", selected);
+      const labelSpan = btn.querySelector("span:first-child");
+      if (labelSpan && optLabels[ctrl] && optLabels[ctrl][val]) {
+        labelSpan.textContent = optLabels[ctrl][val];
+      }
+      const chkSpan = btn.querySelector(".ln-opt-chk");
+      if (chkSpan) chkSpan.textContent = selected ? "✓" : "";
+    });
+
+    if (menuTopMost) {
+      menuTopMost.setAttribute("aria-checked", lastTopMost ? "true" : "false");
+      menuTopMost.setAttribute("aria-label", en ? "Always on top" : "항상 위에 고정");
+    }
+  }
+
   function applyI18n() {
     const en = isEn();
     document.documentElement.lang = en ? "en" : "ko";
@@ -377,22 +460,13 @@
     menuRefresh.textContent = en ? "Refresh" : "새로고침";
     menuPlace.textContent = en ? "Change Location" : "지역 변경";
     menuOpenNaver.textContent = currentSource === "openmeteo"
-      ? (en ? "Open Weather on Web" : "웹에서 날씨 보기")
-      : (en ? "Open Naver Weather" : "네이버 날씨 열기");
-    menuLang.textContent = en ? "언어: 한국어" : "Language: English";
-    if (menuProvider) {
-      const provLabel = provider === "openmeteo"
-        ? "Open-Meteo"
-        : (provider === "naver" ? (en ? "Naver" : "네이버") : (en ? "Auto" : "자동"));
-      menuProvider.textContent = (en ? "Source: " : "소스: ") + provLabel;
-    }
-    if (menuUnit) {
-      menuUnit.textContent = (en ? "Unit: " : "단위: ") + (unit === "f" ? "°F" : "°C");
-    }
-    menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
-    menuPosBottomRight.textContent = en ? "Snap to Bottom Right" : "우측 하단으로";
-    menuResetPos.textContent = en ? "Center on Screen" : "화면 중앙으로";
-    if (menuOpenMeteo) menuOpenMeteo.textContent = en ? "Weather data by Open-Meteo.com" : "데이터 출처: Open-Meteo.com";
+      ? (en ? "Open Weather on Web ↗" : "웹에서 날씨 보기 ↗")
+      : (en ? "Open Naver Weather ↗" : "네이버 날씨 열기 ↗");
+    if (lblMenuSource) lblMenuSource.textContent = en ? "Weather source" : "날씨 소스";
+    if (lblMenuUnit) lblMenuUnit.textContent = en ? "Temperature unit" : "온도 단위";
+    if (lblMenuLang) lblMenuLang.textContent = en ? "Language" : "언어";
+    menuTopMostLabel.textContent = en ? "Always on top" : "항상 위에 고정";
+    if (menuOpenMeteo) menuOpenMeteo.textContent = "Open-Meteo.com ↗";
     menuExit.textContent = en ? "Hide" : "숨기기";
     moreBtn.dataset.tip = en ? "Options" : "옵션 보기";
     lblPM10.textContent = en ? "PM10" : "미세먼지";
@@ -404,6 +478,7 @@
     placeInput.placeholder = en ? "e.g., New York, London, Tokyo, Seoul" : "예: 서울, 부산, New York, Tokyo";
     placeCancelBtn.textContent = en ? "Cancel" : "취소";
     placeSaveBtn.textContent = en ? "Apply" : "적용";
+    syncSelectControls();
   }
 
   function showToast(text, isError, ms) {
@@ -878,56 +953,86 @@
   placeBtn.addEventListener("click", openPlacePopover);
   moreBtn.addEventListener("click", function (e) {
     e.stopPropagation();
-    moreMenu.classList.toggle("hidden");
+    const opening = moreMenu.classList.contains("hidden");
+    closeSelectPopovers();
+    moreMenu.classList.toggle("hidden", !opening);
   });
   menuRefresh.addEventListener("click", function () {
+    closeSelectPopovers();
     moreMenu.classList.add("hidden");
     lastAutoRefreshAt = Date.now();
     postHost({ type: "refresh" });
     showToast(isEn() ? "Refreshing weather…" : "날씨 새로고침 중…", false, 1600);
   });
-  menuPlace.addEventListener("click", openPlacePopover);
+  menuPlace.addEventListener("click", function () {
+    closeSelectPopovers();
+    openPlacePopover();
+  });
   menuOpenNaver.addEventListener("click", function () {
+    closeSelectPopovers();
     moreMenu.classList.add("hidden");
     postHost({ type: "openNaver" });
   });
-  menuLang.addEventListener("click", function () {
-    moreMenu.classList.add("hidden");
-    postHost({ type: "setLang", lang: isEn() ? "ko" : "en" });
+  if (selSourceBtn) {
+    selSourceBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleSelectPopover("source");
+    });
+  }
+  if (selUnitBtn) {
+    selUnitBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleSelectPopover("unit");
+    });
+  }
+  if (selLangBtn) {
+    selLangBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleSelectPopover("lang");
+    });
+  }
+  document.querySelectorAll(".ln-opt").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const ctrl = btn.dataset.ctrl;
+      const val = btn.dataset.val;
+      closeSelectPopovers();
+      if (ctrl === "source") {
+        if (val !== provider) {
+          provider = val;
+          syncSelectControls();
+          postHost({ type: "setProvider", provider: val });
+          showToast(isEn() ? "Switching weather source…" : "날씨 소스 전환 중…", false, 1600);
+        }
+      } else if (ctrl === "unit") {
+        if (val !== unit) {
+          unit = val;
+          syncSelectControls();
+          postHost({ type: "setUnit", unit: val });
+        }
+      } else if (ctrl === "lang") {
+        if (val !== lang) {
+          lang = val;
+          applyI18n();
+          postHost({ type: "setLang", lang: val });
+        }
+      }
+    });
   });
-  if (menuProvider) {
-    menuProvider.addEventListener("click", function () {
-      moreMenu.classList.add("hidden");
-      const next = provider === "auto" ? "openmeteo" : (provider === "openmeteo" ? "naver" : "auto");
-      postHost({ type: "setProvider", provider: next });
-      showToast(isEn() ? "Switching weather source…" : "날씨 소스 전환 중…", false, 1600);
-    });
-  }
-  if (menuUnit) {
-    menuUnit.addEventListener("click", function () {
-      moreMenu.classList.add("hidden");
-      postHost({ type: "setUnit", unit: unit === "f" ? "c" : "f" });
-    });
-  }
-  menuTopMost.addEventListener("click", function () {
-    moreMenu.classList.add("hidden");
+  menuTopMost.addEventListener("click", function (e) {
+    e.stopPropagation();
+    closeSelectPopovers();
     postHost({ type: "toggleTopMost" });
-  });
-  menuPosBottomRight.addEventListener("click", function () {
-    moreMenu.classList.add("hidden");
-    postHost({ type: "snapBottomRight" });
-  });
-  menuResetPos.addEventListener("click", function () {
-    moreMenu.classList.add("hidden");
-    postHost({ type: "resetPos" });
   });
   if (menuOpenMeteo) {
     menuOpenMeteo.addEventListener("click", function () {
+      closeSelectPopovers();
       moreMenu.classList.add("hidden");
       postHost({ type: "openOpenMeteo" });
     });
   }
   menuExit.addEventListener("click", function () {
+    closeSelectPopovers();
     moreMenu.classList.add("hidden");
     postHost({ type: "exit" });
   });
@@ -959,14 +1064,22 @@
   });
 
   document.addEventListener("mousedown", function (e) {
+    if (openSelectKey && !e.target.closest(".ln-select-wrap")) {
+      closeSelectPopovers();
+    }
     if (!moreMenu.classList.contains("hidden") && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) {
+      closeSelectPopovers();
       moreMenu.classList.add("hidden");
     }
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
-      moreMenu.classList.add("hidden");
-      closePlacePopover();
+      if (openSelectKey) {
+        closeSelectPopovers();
+      } else {
+        moreMenu.classList.add("hidden");
+        closePlacePopover();
+      }
     }
   });
 
@@ -1011,7 +1124,7 @@
           }
           if (msg.config.unit === "c" || msg.config.unit === "f") unit = msg.config.unit;
           if (typeof msg.config.topMost === "boolean") {
-            menuTopMostCheck.textContent = msg.config.topMost ? "✓" : "";
+            lastTopMost = msg.config.topMost;
           }
           if (msg.config.place) {
             currentPlace = msg.config.place;

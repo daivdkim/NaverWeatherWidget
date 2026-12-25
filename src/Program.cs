@@ -25,7 +25,7 @@ namespace NaverWeatherWidget
 
     public class WeatherConfig : WidgetRectConfig
     {
-        public string place = "서울";
+        public string place = "Seoul";
         public bool hasCoords = false;
         public double lat = 0;
         public double lon = 0;
@@ -50,7 +50,7 @@ namespace NaverWeatherWidget
 
     public class WeatherAppConfig
     {
-        public string lang = "ko"; // "ko" | "en"
+        public string lang = "en"; // "en" | "ko"
         public string provider = "auto"; // "auto" | "naver" | "openmeteo"
         public string unit = "c"; // "c" | "f"
         public WeatherConfig weather = new WeatherConfig();
@@ -590,22 +590,14 @@ namespace NaverWeatherWidget
         private static WeatherAppConfig CreateDefaultConfig()
         {
             WeatherAppConfig cfg = new WeatherAppConfig();
+            cfg.lang = "en";
+            cfg.provider = "auto";
+            cfg.weather.place = "Seoul";
             try
             {
-                string uiLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-                if (!string.Equals(uiLang, "ko", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(RegionInfo.CurrentRegion.TwoLetterISORegionName, "US", StringComparison.OrdinalIgnoreCase))
                 {
-                    cfg.lang = "en";
-                    cfg.provider = "auto";
-                    cfg.weather.place = "Seoul";
-                    try
-                    {
-                        if (string.Equals(RegionInfo.CurrentRegion.TwoLetterISORegionName, "US", StringComparison.OrdinalIgnoreCase))
-                        {
-                            cfg.unit = "f";
-                        }
-                    }
-                    catch { }
+                    cfg.unit = "f";
                 }
             }
             catch { }
@@ -622,12 +614,12 @@ namespace NaverWeatherWidget
                     WeatherAppConfig cfg = _json.Deserialize<WeatherAppConfig>(raw);
                     if (cfg != null)
                     {
-                        if (cfg.lang != "en") cfg.lang = "ko";
+                        if (cfg.lang != "ko") cfg.lang = "en";
                         if (cfg.provider != "naver" && cfg.provider != "openmeteo") cfg.provider = "auto";
                         if (cfg.unit != "f") cfg.unit = "c";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
                         if (cfg.weather.displayName == null) cfg.weather.displayName = "";
-                        if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "en") ? "Seoul" : "서울";
+                        if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "ko") ? "서울" : "Seoul";
                         return cfg;
                     }
                 }

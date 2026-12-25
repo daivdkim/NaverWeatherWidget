@@ -30,9 +30,9 @@ cd .\NaverWeatherWidget
 
 - **운영체제**: Windows 10 또는 Windows 11 (x64)
 - **런타임**: .NET Framework 4.x (Windows 기본 내장) 및 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (Windows 11 및 대부분의 Windows 10 환경에 기본 포함)
-- **최초 실행 및 OS 언어 자동 감지**: `bin\config.json`과 `bin\weather_cache.json`이 자동 생성되며 별도의 API 키나 로그인 설정은 필요 없습니다.
-  - 한국어 Windows(`ko`): `lang: "ko"`, `place: "서울"`, `provider: "auto"`, `unit: "c"`.
-  - 비한국어 Windows: `lang: "en"`, `place: "Seoul"`, `provider: "auto"`, 미국 지역은 `unit: "f"` (그 외 `"c"`).
+- **최초 실행 기본값**: `bin\config.json`과 `bin\weather_cache.json`이 자동 생성되며 별도의 API 키나 로그인 설정은 필요 없습니다.
+  - OS 언어와 무관하게 최초 실행 기본값은 **영어(`lang: "en"`)**, 지역 **`"Seoul"`**입니다(`⋮` 메뉴 또는 트레이에서 한국어로 즉시 전환 가능).
+  - 온도 단위는 미국 지역 Windows에서 **`"f"`**, 그 외 지역에서는 **`"c"`**로 시작합니다.
 - **자동 실행**: 트레이 아이콘 우클릭 메뉴의 **Windows 시작 시 자동 실행** 항목으로 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 등록/해제를 전환할 수 있습니다.
 
 ## 개발 (Developing)
@@ -84,15 +84,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 * **한/영 전환**: `⋮` 메뉴 또는 트레이에서 즉시 전환. 영어 모드에서는 날씨 상태·풍향·항목명 번역과 한글 지역명 로마자 변환을 지원합니다.
 * **안전한 지역 변경 및 요청 보호**: 파싱 성공 전에는 기존 지역을 덮어쓰지 않고, 연속 입력은 큐로 처리합니다. 쿠키 세션을 유지하며 자동 갱신 10분 / 포커스 쿨다운 5분으로 차단 위험을 낮췄습니다.
 * **테두리 없는 둥근 카드 & 자석 스냅**: 화면 작업 영역 가장자리와 인접 위젯 창에 스냅되며, `Ctrl` 또는 `Shift`를 누른 채 드래그하면 스냅을 일시 해제합니다.
-* **시스템 트레이 제어**: 표시/숨김, 항상 위에 고정, Windows 시작 시 자동 실행, 언어 전환, 화면 기준 위치 프리셋(우측 하단, 우측 상단, 화면 중앙).
+* **시스템 트레이 & 컴팩트 리니어 설정 메뉴**: 위젯 `⋮` 메뉴에 Linear 스타일 드롭다운(`날씨 소스`, `온도 단위`, `언어`)과 `항상 위에 고정` 토글 스위치를 제공합니다. 시스템 트레이 메뉴에서 표시/숨김, Windows 시작 시 자동 실행, 위치 초기화 프리셋(우측 하단, 우측 상단, 화면 중앙)을 제어할 수 있습니다.
 
 ## 설정 (Configuration)
 
 위젯의 위치·크기·옵션을 변경하면 `bin\config.json`에 자동 저장됩니다.
 
 #### `lang`
-Type: `String` (`"ko"` | `"en"`)  
-Default: 한국어 Windows `"ko"`, 그 외 `"en"`
+Type: `String` (`"en"` | `"ko"`)  
+Default: `"en"`
 
 위젯과 시스템 트레이 메뉴의 언어를 지정합니다. `"en"`으로 설정하면 한글 지역명도 로마자로 표시됩니다.
 
@@ -107,13 +107,13 @@ Default: `"auto"`
 
 #### `unit`
 Type: `String` (`"c"` | `"f"`)  
-Default: 미국 지역 비한국어 Windows `"f"`, 그 외 `"c"`
+Default: 미국 지역 Windows `"f"`, 그 외 `"c"`
 
 표시 온도 단위(`°C` 또는 `°F`)를 지정합니다.
 
 #### `weather.place`
 Type: `String`  
-Default: 한국어 Windows `"서울"`, 그 외 `"Seoul"`
+Default: `"Seoul"`
 
 검색할 지역명입니다 (국내 `"서울"`, `"강남구"`, `"부산"` 또는 해외 `"New York"`, `"Portland, ME"`, `"London, CA"`, `"Tokyo"`, `"뉴욕"` 등).
 

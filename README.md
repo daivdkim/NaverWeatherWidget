@@ -30,9 +30,9 @@ On launch, the widget appears near the bottom-right corner of your primary monit
 
 - **Operating System**: Windows 10 or Windows 11 (x64)
 - **Runtime**: .NET Framework 4.x (preinstalled on Windows 10/11) and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (preinstalled on Windows 11 and most Windows 10 systems)
-- **First launch & OS locale defaults**: `bin\config.json` and `bin\weather_cache.json` are generated automatically with no API keys or login credentials required.
-  - Korean Windows (`ko`): defaults to `lang: "ko"`, `place: "서울"`, `provider: "auto"`, `unit: "c"`.
-  - Non-Korean Windows: defaults to `lang: "en"`, `place: "Seoul"`, `provider: "auto"`, and `unit: "f"` for US region (otherwise `"c"`).
+- **First launch & defaults**: `bin\config.json` and `bin\weather_cache.json` are generated automatically with no API keys or login credentials required.
+  - Default language is **English (`lang: "en"`)** and default location is **`"Seoul"`** regardless of Windows OS language (switchable anytime to Korean via the `⋮` menu or tray).
+  - Default temperature unit is **`"f"`** on US-region Windows, otherwise **`"c"`**.
 - **Auto-start**: Right-click the tray icon and toggle **Start with Windows** to register or remove the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry.
 
 ## Developing
@@ -84,15 +84,15 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Korean / English toggle**: Switch instantly from the `⋮` menu or tray icon; English mode translates conditions, wind directions, labels, and romanizes Hangul place names.
 * **Safe location switching & rate-limit friendly refresh**: Keeps the previous valid location until parsing succeeds, queues rapid location changes, maintains session cookies, and refreshes automatically every 10 minutes (5-minute focus cooldown).
 * **Borderless rounded card & magnetic snapping**: Draggable, resizable window that snaps to screen working-area edges and sibling widget windows (hold `Ctrl` or `Shift` to bypass snapping).
-* **System tray integration**: Show/hide toggle, Always on Top, Start with Windows, language switch, and screen-relative position presets (Bottom Right, Top Right, Center Screen).
+* **System tray integration & compact Linear settings menu**: The `⋮` menu uses crisp Linear-style dropdown selects (`Weather source`, `Temperature unit`, `Language`) and an `Always on top` toggle switch. The tray menu adds show/hide, `Start with Windows`, and screen-relative position reset presets (Bottom Right, Top Right, Center Screen).
 
 ## Configuration
 
 Settings are stored automatically in `bin\config.json` when you move, resize, or change options in the widget.
 
 #### `lang`
-Type: `String` (`"ko"` | `"en"`)  
-Default: `"ko"` on Korean Windows, `"en"` otherwise
+Type: `String` (`"en"` | `"ko"`)  
+Default: `"en"`
 
 Controls the UI language for both the widget and the system tray menu. Setting `"en"` also romanizes Korean place names.
 
@@ -107,13 +107,13 @@ Selects the weather data source:
 
 #### `unit`
 Type: `String` (`"c"` | `"f"`)  
-Default: `"f"` on US-region non-Korean Windows, `"c"` otherwise
+Default: `"f"` on US-region Windows, `"c"` otherwise
 
 Controls the displayed temperature unit (`°C` or `°F`).
 
 #### `weather.place`
 Type: `String`  
-Default: `"서울"` on Korean Windows, `"Seoul"` otherwise
+Default: `"Seoul"`
 
 Location query (Korean districts such as `"서울"` / `"강남구"` / `"부산"`, or global cities such as `"New York"` / `"Portland, ME"` / `"London, CA"` / `"Tokyo"` / `"뉴욕"`).
 

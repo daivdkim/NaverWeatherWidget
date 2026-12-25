@@ -99,7 +99,7 @@ namespace NaverWeatherWidget
             WebBgColor = Color.White;
 
             WeatherConfig cfg = _app.Config.weather;
-            if (string.IsNullOrEmpty(cfg.place)) cfg.place = (_app.Config.lang == "en") ? "Seoul" : "서울";
+            if (string.IsNullOrEmpty(cfg.place)) cfg.place = (_app.Config.lang == "ko") ? "서울" : "Seoul";
 
             this.Text = "NaverWeather WebView2";
             this.Bounds = new Rectangle(cfg.x, cfg.y, Math.Max(420, cfg.w), Math.Max(440, cfg.h));
