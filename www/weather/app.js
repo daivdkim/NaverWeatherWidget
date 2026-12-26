@@ -11,10 +11,18 @@
   const placeName = document.getElementById("placeName");
   const dragArea = document.getElementById("dragArea");
   const moreBtn = document.getElementById("moreBtn");
+  const updateDot = document.getElementById("updateDot");
   const moreMenu = document.getElementById("moreMenu");
+  const menuUpdateBanner = document.getElementById("menuUpdateBanner");
+  const menuUpdateOpen = document.getElementById("menuUpdateOpen");
+  const menuUpdateText = document.getElementById("menuUpdateText");
+  const menuUpdateSkip = document.getElementById("menuUpdateSkip");
   const menuRefresh = document.getElementById("menuRefresh");
   const menuPlace = document.getElementById("menuPlace");
   const menuOpenNaver = document.getElementById("menuOpenNaver");
+  const menuCheckUpdate = document.getElementById("menuCheckUpdate");
+  const menuCheckUpdateLabel = document.getElementById("menuCheckUpdateLabel");
+  const menuAppVersion = document.getElementById("menuAppVersion");
   const lblMenuSource = document.getElementById("lblMenuSource");
   const lblMenuUnit = document.getElementById("lblMenuUnit");
   const lblMenuLang = document.getElementById("lblMenuLang");
@@ -66,6 +74,18 @@
   const placeSuggest = document.getElementById("placeSuggest");
   const placeCancelBtn = document.getElementById("placeCancelBtn");
   const placeSaveBtn = document.getElementById("placeSaveBtn");
+
+  const updateBackdrop = document.getElementById("updateBackdrop");
+  const updateModal = document.getElementById("updateModal");
+  const updBadge = document.getElementById("updBadge");
+  const updTitle = document.getElementById("updTitle");
+  const updCloseX = document.getElementById("updCloseX");
+  const updCurVer = document.getElementById("updCurVer");
+  const updNewVer = document.getElementById("updNewVer");
+  const updDesc = document.getElementById("updDesc");
+  const updSkipBtn = document.getElementById("updSkipBtn");
+  const updLaterBtn = document.getElementById("updLaterBtn");
+  const updOpenBtn = document.getElementById("updOpenBtn");
 
   const snackEl = document.getElementById("snack");
   const snackText = document.getElementById("snackText");
@@ -122,6 +142,7 @@
   let provider = "auto";
   let unit = "c";
   let currentSource = "naver";
+  let updateState = { current: "", latest: "", url: "", hasUpdate: false, skipped: false };
   function isEn() { return lang === "en"; }
   let currentPlace = "Seoul";
   const ICON_MAP = {
@@ -456,6 +477,49 @@
     }
   }
 
+  function syncUpdateUi() {
+    const en = isEn();
+    const hasUpd = !!(updateState && updateState.hasUpdate && updateState.latest);
+    const skipped = !!(updateState && updateState.skipped);
+    if (updateDot) updateDot.classList.toggle("hidden", !hasUpd || skipped);
+    if (menuUpdateBanner) menuUpdateBanner.classList.toggle("hidden", !hasUpd);
+    if (menuUpdateText && hasUpd) {
+      menuUpdateText.textContent = en
+        ? ("New version " + updateState.latest + " ↗")
+        : ("새 버전 " + updateState.latest + " 업데이트 ↗");
+    }
+    if (menuUpdateSkip) {
+      menuUpdateSkip.textContent = en ? "Skip" : "건너뛰기";
+      menuUpdateSkip.classList.toggle("hidden", skipped);
+    }
+    if (menuCheckUpdateLabel) {
+      menuCheckUpdateLabel.textContent = en ? "Check for Updates" : "업데이트 확인";
+    }
+    if (menuAppVersion) {
+      menuAppVersion.textContent = (updateState && updateState.current) ? ("v" + updateState.current) : "";
+    }
+    if (updBadge) updBadge.textContent = en ? "Update" : "업데이트";
+    if (updTitle) {
+      updTitle.textContent = en
+        ? ("New version " + (updateState.latest || ""))
+        : ("새 버전 " + (updateState.latest || "") + " 출시");
+    }
+    if (updCurVer) updCurVer.textContent = updateState.current ? ("v" + updateState.current) : "-";
+    if (updNewVer) updNewVer.textContent = updateState.latest || "-";
+    if (updDesc) {
+      updDesc.textContent = en
+        ? "A new release is available on GitHub. Installing over your current version keeps your settings."
+        : "새 버전이 GitHub에 올라왔습니다. 설치 파일을 받아 덮어 설치하면 기존 설정이 그대로 유지됩니다.";
+    }
+    if (updSkipBtn) {
+      updSkipBtn.textContent = en ? "Skip" : "건너뛰기";
+      updSkipBtn.classList.toggle("hidden", skipped);
+    }
+    if (updLaterBtn) updLaterBtn.textContent = en ? "Later" : "나중에";
+    if (updOpenBtn) updOpenBtn.textContent = en ? "Download ↗" : "다운로드 ↗";
+    if (updCloseX) updCloseX.setAttribute("aria-label", en ? "Close" : "닫기");
+  }
+
   function applyI18n() {
     const en = isEn();
     document.documentElement.lang = en ? "en" : "ko";
@@ -484,6 +548,7 @@
     placeCancelBtn.textContent = en ? "Cancel" : "취소";
     placeSaveBtn.textContent = en ? "Apply" : "적용";
     syncSelectControls();
+    syncUpdateUi();
   }
 
   function showToast(text, isError, ms) {
@@ -909,7 +974,19 @@
       postHost({ type: "searchPlaces", query: val, reqId: reqId });
     }, 260);
   }
+  function openUpdateModal() {
+    moreMenu.classList.add("hidden");
+    closeSelectPopovers();
+    closePlacePopover();
+    if (updateBackdrop) updateBackdrop.classList.remove("hidden");
+    if (updateModal) updateModal.classList.remove("hidden");
+  }
+  function closeUpdateModal() {
+    if (updateBackdrop) updateBackdrop.classList.add("hidden");
+    if (updateModal) updateModal.classList.add("hidden");
+  }
   function openPlacePopover() {
+    closeUpdateModal();
     moreMenu.classList.add("hidden");
     hideSuggestions();
     placeInput.value = currentPlace;
@@ -988,6 +1065,27 @@
     moreMenu.classList.add("hidden");
     postHost({ type: "openNaver" });
   });
+  if (menuCheckUpdate) {
+    menuCheckUpdate.addEventListener("click", function () {
+      closeSelectPopovers();
+      moreMenu.classList.add("hidden");
+      postHost({ type: "checkUpdate" });
+      showToast(isEn() ? "Checking for updates…" : "업데이트 확인 중…", false, 1600);
+    });
+  }
+  if (menuUpdateOpen) {
+    menuUpdateOpen.addEventListener("click", function () {
+      closeSelectPopovers();
+      moreMenu.classList.add("hidden");
+      postHost({ type: "openUpdate" });
+    });
+  }
+  if (menuUpdateSkip) {
+    menuUpdateSkip.addEventListener("click", function (e) {
+      e.stopPropagation();
+      postHost({ type: "skipUpdate" });
+    });
+  }
   if (selSourceBtn) {
     selSourceBtn.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -1052,6 +1150,22 @@
     postHost({ type: "exit" });
   });
 
+  if (updateBackdrop) updateBackdrop.addEventListener("click", closeUpdateModal);
+  if (updCloseX) updCloseX.addEventListener("click", closeUpdateModal);
+  if (updLaterBtn) updLaterBtn.addEventListener("click", closeUpdateModal);
+  if (updSkipBtn) {
+    updSkipBtn.addEventListener("click", function () {
+      closeUpdateModal();
+      postHost({ type: "skipUpdate" });
+    });
+  }
+  if (updOpenBtn) {
+    updOpenBtn.addEventListener("click", function () {
+      closeUpdateModal();
+      postHost({ type: "openUpdate" });
+    });
+  }
+
   backdrop.addEventListener("click", closePlacePopover);
   placeCloseX.addEventListener("click", closePlacePopover);
   placeCancelBtn.addEventListener("click", closePlacePopover);
@@ -1094,6 +1208,7 @@
       } else {
         moreMenu.classList.add("hidden");
         closePlacePopover();
+        closeUpdateModal();
       }
     }
   });
@@ -1157,6 +1272,9 @@
         } else {
           currentSource = (provider === "openmeteo") ? "openmeteo" : ((provider === "kma") ? "kma" : "naver");
         }
+        if (msg.update) {
+          updateState = msg.update;
+        }
         applyI18n();
         if (msg.weather) renderWeather(msg.weather);
         else if (lastWeatherData) renderWeather(lastWeatherData);
@@ -1164,6 +1282,16 @@
         if (placeOpen && msg.reqId === searchSeq) {
           renderSuggestions(msg.items);
         }
+      } else if (msg.type === "showUpdateModal") {
+        updateState = {
+          current: msg.current || updateState.current || "",
+          latest: msg.latest || "",
+          url: msg.url || "",
+          hasUpdate: !!msg.latest,
+          skipped: !!msg.skipped
+        };
+        syncUpdateUi();
+        openUpdateModal();
       } else if (msg.type === "toast") {
         showToast(msg.text || "", !!msg.isError, 3000);
       }

@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("NaverWeatherWidget")]
 [assembly: AssemblyProduct("NaverWeatherWidget")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace NaverWeatherWidget
 {
@@ -59,6 +59,8 @@ namespace NaverWeatherWidget
         public string lang = "en"; // "en" | "ko"
         public string provider = "auto"; // "auto" | "naver" | "kma" | "openmeteo"
         public string unit = "c"; // "c" | "f"
+        public string skippedUpdateVersion = "";
+        public string lastUpdateCheckUtc = "";
         public WeatherConfig weather = new WeatherConfig();
     }
 
@@ -134,6 +136,7 @@ namespace NaverWeatherWidget
         private ToolStripMenuItem _miWeather;
         private ToolStripMenuItem _miBringFront;
         private ToolStripMenuItem _miRefresh;
+        private ToolStripMenuItem _miCheckUpdate;
         private ToolStripMenuItem _miTopMost;
         private ToolStripMenuItem _miAutoStart;
         private ToolStripMenuItem _miLang;
@@ -182,7 +185,7 @@ namespace NaverWeatherWidget
             }
             catch { }
             DevToolsEnabled = devTools;
-            Log("app", "start standalone weather v1.1.2 root=" + RootDir + " devtools=" + DevToolsEnabled);
+            Log("app", "start standalone weather v1.2.0 root=" + RootDir + " devtools=" + DevToolsEnabled);
 
             _formIconObj = LoadAppIcon(SystemInformation.IconSize);
             _trayIconObj = LoadAppIcon(SystemInformation.SmallIconSize);
@@ -230,6 +233,13 @@ namespace NaverWeatherWidget
             {
                 Log("app", "refresh");
                 if (_weatherForm != null && !_weatherForm.IsDisposed) _weatherForm.RefreshNow();
+            };
+
+            _miCheckUpdate = new ToolStripMenuItem("업데이트 확인");
+            _miCheckUpdate.Click += delegate
+            {
+                Log("app", "check_update_manual");
+                if (_weatherForm != null && !_weatherForm.IsDisposed) _weatherForm.CheckForUpdatesNow(true);
             };
 
             _miTopMost = new ToolStripMenuItem("항상 위에 고정");
@@ -309,6 +319,7 @@ namespace NaverWeatherWidget
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_miBringFront);
             menu.Items.Add(_miRefresh);
+            menu.Items.Add(_miCheckUpdate);
             menu.Items.Add(_miTopMost);
             menu.Items.Add(_miAutoStart);
             menu.Items.Add(_miLang);
@@ -485,6 +496,7 @@ namespace NaverWeatherWidget
             _miWeather.Text = en ? "Weather" : "날씨 (Weather)";
             _miBringFront.Text = en ? "Bring to Front" : "앞으로 가져오기";
             _miRefresh.Text = en ? "Refresh" : "새로고침";
+            if (_miCheckUpdate != null) _miCheckUpdate.Text = en ? "Check for Updates" : "업데이트 확인";
             _miTopMost.Text = en ? "Always on Top" : "항상 위에 고정";
             _miAutoStart.Text = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
             _miLang.Text = en ? "Language" : "언어 (Language)";
@@ -502,6 +514,34 @@ namespace NaverWeatherWidget
             _miPosCenter.Text = en ? "Center Screen" : "화면 중앙";
             _miExit.Text = en ? "Quit" : "종료";
             if (_trayIcon != null) _trayIcon.Text = en ? "Naver Weather" : "네이버 날씨";
+        }
+
+        public string GetCurrentVersionString()
+        {
+            try
+            {
+                Version v = Assembly.GetExecutingAssembly().GetName().Version;
+                if (v != null)
+                {
+                    return v.Major.ToString(CultureInfo.InvariantCulture) + "."
+                        + v.Minor.ToString(CultureInfo.InvariantCulture) + "."
+                        + Math.Max(0, v.Build).ToString(CultureInfo.InvariantCulture);
+                }
+            }
+            catch { }
+            return "1.2.0";
+        }
+
+        public void ShowTrayNotice(string title, string text)
+        {
+            try
+            {
+                if (_trayIcon != null)
+                {
+                    _trayIcon.ShowBalloonTip(4000, title, text, ToolTipIcon.Info);
+                }
+            }
+            catch { }
         }
 
         public void SetWidgetVisible(bool visible)
@@ -631,6 +671,8 @@ namespace NaverWeatherWidget
                         if (cfg.lang != "ko") cfg.lang = "en";
                         if (cfg.provider != "naver" && cfg.provider != "kma" && cfg.provider != "openmeteo") cfg.provider = "auto";
                         if (cfg.unit != "f") cfg.unit = "c";
+                        if (cfg.skippedUpdateVersion == null) cfg.skippedUpdateVersion = "";
+                        if (cfg.lastUpdateCheckUtc == null) cfg.lastUpdateCheckUtc = "";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
                         if (cfg.weather.displayName == null) cfg.weather.displayName = "";
                         if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "ko") ? "서울" : "Seoul";

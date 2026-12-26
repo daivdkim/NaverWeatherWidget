@@ -20,7 +20,7 @@ Download the latest release from [GitHub Releases](https://github.com/daivdkim/N
 
 ### Option 1: Windows Installer (`setup.exe`, recommended)
 
-Download `NaverWeatherWidget-v1.1.2-setup.exe` and run it.
+Download `NaverWeatherWidget-v1.2.0-setup.exe` and run it.
 
 - Installs per-user under `%LOCALAPPDATA%\Programs\NaverWeatherWidget` (no administrator privileges required).
 - Creates a Start Menu shortcut by default, with optional Desktop shortcut and launch-after-install checkboxes.
@@ -32,10 +32,10 @@ Download `NaverWeatherWidget-v1.1.2-setup.exe` and run it.
 
 ### Option 2: Portable ZIP
 
-Download `NaverWeatherWidget-v1.1.2-win-x64.zip`, extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
+Download `NaverWeatherWidget-v1.2.0-win-x64.zip`, extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.2-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.2.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
@@ -90,14 +90,14 @@ To produce a clean, distributable Windows installer (`setup.exe`) and portable a
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
 ```
 
-This reads the version directly from `bin\NaverWeatherWidget.exe` (building it if missing), audits the staged files, compiles `installer\WeatherWidget.iss`, creates `dist\NaverWeatherWidget-v1.1.2-setup.exe`, and prints its SHA-256 hash.
+This reads the version directly from `bin\NaverWeatherWidget.exe` (building it if missing), audits the staged files, compiles `installer\WeatherWidget.iss`, creates `dist\NaverWeatherWidget-v1.2.0-setup.exe`, and prints its SHA-256 hash.
 
 **Portable ZIP:**
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.2
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.2.0
 ```
 
-This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.2-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload both assets to GitHub Releases.
+This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.2.0-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload both assets to GitHub Releases.
 
 ## Features
 
@@ -112,6 +112,7 @@ This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeath
 * **Safe location switching & rate-limit friendly refresh**: Keeps the previous valid location until parsing succeeds, queues rapid location changes, maintains session cookies, and refreshes automatically every 10 minutes (5-minute focus cooldown).
 * **Borderless rounded card & magnetic snapping**: Draggable, resizable window that snaps to screen working-area edges and sibling widget windows (hold `Ctrl` or `Shift` to bypass snapping).
 * **System tray integration & compact Linear settings menu**: The `⋮` menu uses crisp Linear-style dropdown selects (`Weather source`, `Temperature unit`, `Language`), an `Always on top` toggle switch, and a footer with an `Open-Meteo.com ↗` attribution link and `Hide` action. The tray menu adds show/hide, `Start with Windows`, and screen-relative position reset presets (Bottom Right, Top Right, Center Screen).
+* **Lightweight update notifications**: Silently checks the latest GitHub Releases redirect once every 24 hours (no API key or rate limit), opens an in-widget update popup modal when a newer release is available, shows a subtle dot badge and banner in `⋮` with a `Skip` option, and supports manual checks from `⋮` or the system tray.
 
 ## Configuration
 
@@ -168,6 +169,12 @@ Type: `Boolean`
 Default: `true`
 
 Controls whether the widget window is shown on startup.
+
+#### `skippedUpdateVersion`, `lastUpdateCheckUtc`
+Type: `String`, `String`  
+Default: `""`, `""`
+
+Optional update-checker state managed automatically: `skippedUpdateVersion` stores a release tag (e.g., `"v1.1.3"`) dismissed with **Skip**, and `lastUpdateCheckUtc` records the last automatic check timestamp (24-hour cooldown).
 
 Example `bin\config.json`:
 ```json

@@ -20,7 +20,7 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 
 ### 방법 1: Windows 설치 파일 (`setup.exe`, 권장)
 
-`NaverWeatherWidget-v1.1.2-setup.exe`를 받아 실행합니다.
+`NaverWeatherWidget-v1.2.0-setup.exe`를 받아 실행합니다.
 
 - 관리자 권한 없이 현재 사용자 폴더(`%LOCALAPPDATA%\Programs\NaverWeatherWidget`)에 설치됩니다.
 - 시작 메뉴 바로가기를 기본 생성하며, 바탕화면 바로가기 및 설치 후 바로 실행 옵션을 선택할 수 있습니다.
@@ -32,10 +32,10 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 
 ### 방법 2: 포터블 ZIP
 
-`NaverWeatherWidget-v1.1.2-win-x64.zip`을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
+`NaverWeatherWidget-v1.2.0-win-x64.zip`을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.2-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.2.0-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
@@ -90,14 +90,14 @@ build.cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
 ```
 
-`bin\NaverWeatherWidget.exe` 파일 버전에서 버전을 자동으로 읽어(없으면 `build.cmd` 실행), 포함 파일 목록을 검증한 뒤 `installer\WeatherWidget.iss`로 `dist\NaverWeatherWidget-v1.1.2-setup.exe`를 만들고 SHA-256 해시를 출력합니다.
+`bin\NaverWeatherWidget.exe` 파일 버전에서 버전을 자동으로 읽어(없으면 `build.cmd` 실행), 포함 파일 목록을 검증한 뒤 `installer\WeatherWidget.iss`로 `dist\NaverWeatherWidget-v1.2.0-setup.exe`를 만들고 SHA-256 해시를 출력합니다.
 
 **포터블 ZIP:**
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.2
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.2.0
 ```
 
-실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.2-win-x64.zip`을 생성합니다. 두 파일을 GitHub Releases에 첨부하면 됩니다.
+실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.2.0-win-x64.zip`을 생성합니다. 두 파일을 GitHub Releases에 첨부하면 됩니다.
 
 ## 주요 기능 (Features)
 
@@ -112,6 +112,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 * **안전한 지역 변경 및 요청 보호**: 파싱 성공 전에는 기존 지역을 덮어쓰지 않고, 연속 입력은 큐로 처리합니다. 쿠키 세션을 유지하며 자동 갱신 10분 / 포커스 쿨다운 5분으로 차단 위험을 낮췄습니다.
 * **테두리 없는 둥근 카드 & 자석 스냅**: 화면 작업 영역 가장자리와 인접 위젯 창에 스냅되며, `Ctrl` 또는 `Shift`를 누른 채 드래그하면 스냅을 일시 해제합니다.
 * **시스템 트레이 & 컴팩트 리니어 설정 메뉴**: 위젯 `⋮` 메뉴에 Linear 스타일 드롭다운(`날씨 소스`, `온도 단위`, `언어`), `항상 위에 고정` 토글 스위치, 하단 푸터(`Open-Meteo.com ↗` 출처 링크 및 `숨기기` 버튼)를 제공합니다. 시스템 트레이 메뉴에서 표시/숨김, Windows 시작 시 자동 실행, 위치 초기화 프리셋(우측 하단, 우측 상단, 화면 중앙)을 제어할 수 있습니다.
+* **가벼운 새 버전 업데이트 알림**: 24시간 주기로 GitHub Releases 최신 태그를 조용히 확인(API 키·레이트 리밋 없음)해 새 버전이 있으면 위젯 내 팝업창과 `⋮` 버튼 배지·배너(릴리즈 페이지 열기·`건너뛰기` 지원)로 알려주며, `⋮` 메뉴나 트레이에서 수동 확인도 가능합니다.
 
 ## 설정 (Configuration)
 
@@ -168,6 +169,12 @@ Type: `Boolean`
 Default: `true`
 
 앱 시작 시 위젯 창 표시 여부입니다.
+
+#### `skippedUpdateVersion`, `lastUpdateCheckUtc`
+Type: `String`, `String`  
+Default: `""`, `""`
+
+업데이트 알림이 자동으로 관리하는 선택 필드입니다. `skippedUpdateVersion`은 **건너뛰기**를 누른 릴리즈 태그(예: `"v1.1.3"`), `lastUpdateCheckUtc`는 마지막 자동 확인 시각(24시간 쿨다운)을 저장합니다.
 
 `bin\config.json` 예시:
 ```json

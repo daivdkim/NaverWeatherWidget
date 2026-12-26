@@ -23,13 +23,24 @@
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
         </svg>
+        <span id="updateDot" class="update-dot hidden" aria-hidden="true"></span>
       </button>
 
       <!-- More Options Menu (Compact Linear Style) -->
       <div id="moreMenu" class="more-menu hidden" role="menu">
+        <div id="menuUpdateBanner" class="menu-update-banner hidden">
+          <button id="menuUpdateOpen" class="menu-update-open" type="button">
+            <span id="menuUpdateText">Update available</span>
+          </button>
+          <button id="menuUpdateSkip" class="menu-update-skip" type="button">Skip</button>
+        </div>
         <button id="menuRefresh" class="menu-item" type="button">Refresh</button>
         <button id="menuPlace" class="menu-item" type="button">Change Location</button>
         <button id="menuOpenNaver" class="menu-item" type="button">Open Weather on Web</button>
+        <button id="menuCheckUpdate" class="menu-item" type="button">
+          <span id="menuCheckUpdateLabel">Check for Updates</span>
+          <span id="menuAppVersion" class="menu-item-meta"></span>
+        </button>
         <div class="menu-sep"></div>
 
         <div class="menu-ctrl-row">
@@ -163,6 +174,31 @@
       <div class="pop-actions">
         <button id="placeCancelBtn" class="btn-ghost" type="button">취소</button>
         <button id="placeSaveBtn" class="btn-primary" type="button">적용</button>
+      </div>
+    </div>
+
+    <!-- Update Available Modal (Option A) -->
+    <div id="updateBackdrop" class="backdrop hidden"></div>
+    <div id="updateModal" class="update-modal hidden" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <div class="upd-head">
+        <div class="upd-head-left">
+          <span id="updBadge" class="upd-badge">Update</span>
+          <span id="updTitle" class="upd-title">New version</span>
+        </div>
+        <button id="updCloseX" class="pop-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="upd-ver-pill">
+        <span id="updCurVer">v1.1.2</span>
+        <span class="upd-ver-arrow">→</span>
+        <span id="updNewVer" class="upd-ver-new">v1.2.0</span>
+      </div>
+      <p id="updDesc" class="upd-desc"></p>
+      <div class="upd-actions">
+        <button id="updSkipBtn" class="upd-btn-skip" type="button">Skip</button>
+        <div class="upd-actions-right">
+          <button id="updLaterBtn" class="upd-btn-ghost" type="button">Later</button>
+          <button id="updOpenBtn" class="upd-btn-primary" type="button">Download ↗</button>
+        </div>
       </div>
     </div>
 

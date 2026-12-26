@@ -67,7 +67,12 @@ namespace NaverWeatherWidget
         private readonly object _pendingLock = new object();
         private PlaceRequest _pendingReq = null;
         private volatile int _latestSearchReqId = 0;
+        private const string RELEASES_LATEST_URL = "https://github.com/daivdkim/NaverWeatherWidget/releases/latest";
+        private const string RELEASES_TAG_PREFIX = "https://github.com/daivdkim/NaverWeatherWidget/releases/tag/";
         private volatile bool _fetchBusy = false;
+        private volatile bool _updateCheckBusy = false;
+        private string _availableUpdateTag = "";
+        private string _availableUpdateUrl = "";
         private DateTime _lastFetchUtc = DateTime.MinValue;
         private string _lastWeatherJson = "";
         private string _lastWeatherSource = "naver";
@@ -250,6 +255,16 @@ namespace NaverWeatherWidget
                 core.Navigate("https://naverweather.local/index.html");
 
                 FetchWeatherAsync(CreateSavedPlaceRequest(), false, true, true);
+
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        Thread.Sleep(4000);
+                        CheckForUpdatesAsync(false);
+                    }
+                    catch { }
+                });
             }
             catch (Exception ex)
             {
@@ -346,6 +361,36 @@ namespace NaverWeatherWidget
                     catch (Exception ex)
                     {
                         _app.Log("weather", "error open_openmeteo: " + ex.Message);
+                    }
+                }
+                else if (type == "checkUpdate")
+                {
+                    CheckForUpdatesAsync(true);
+                }
+                else if (type == "openUpdate")
+                {
+                    try
+                    {
+                        string targetUrl = !string.IsNullOrEmpty(_availableUpdateUrl) ? _availableUpdateUrl : RELEASES_LATEST_URL;
+                        ProcessStartInfo psi = new ProcessStartInfo(targetUrl);
+                        psi.UseShellExecute = true;
+                        Process.Start(psi);
+                    }
+                    catch (Exception ex)
+                    {
+                        _app.Log("weather", "error open_update: " + ex.Message);
+                    }
+                }
+                else if (type == "skipUpdate")
+                {
+                    if (!string.IsNullOrEmpty(_availableUpdateTag))
+                    {
+                        _app.Config.skippedUpdateVersion = _availableUpdateTag;
+                        _app.SaveConfig();
+                        _app.Log("weather", "skip_update " + _availableUpdateTag);
+                        PushStateSnapshot();
+                        bool en = (_app.Config.lang == "en");
+                        PostToast(en ? ("Skipped " + _availableUpdateTag) : (_availableUpdateTag + " 알림을 건너뛰었어요"), false);
                     }
                 }
                 else if (type == "openNaver" || type == "openWeb")
@@ -450,10 +495,21 @@ namespace NaverWeatherWidget
                 cfg["provider"] = _app.Config.provider;
                 cfg["unit"] = _app.Config.unit;
 
+                string curVer = _app.GetCurrentVersionString();
+                bool hasUpd = !string.IsNullOrEmpty(_availableUpdateTag);
+                bool skippedUpd = hasUpd && string.Equals(_app.Config.skippedUpdateVersion, _availableUpdateTag, StringComparison.OrdinalIgnoreCase);
+                Dictionary<string, object> upd = new Dictionary<string, object>();
+                upd["current"] = curVer;
+                upd["latest"] = _availableUpdateTag;
+                upd["url"] = _availableUpdateUrl;
+                upd["hasUpdate"] = hasUpd;
+                upd["skipped"] = skippedUpd;
+
                 Dictionary<string, object> payload = new Dictionary<string, object>();
                 payload["type"] = "state";
                 payload["weather"] = weatherObj;
                 payload["config"] = cfg;
+                payload["update"] = upd;
 
                 _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(payload));
             }
@@ -1857,6 +1913,204 @@ namespace NaverWeatherWidget
             wObj["hourly"] = hourly;
             wObj["weekly"] = weekly;
             return wObj;
+        }
+
+        public void CheckForUpdatesNow(bool isManual)
+        {
+            CheckForUpdatesAsync(isManual);
+        }
+
+        private static bool TryParseSemVer3(string raw, out int major, out int minor, out int patch)
+        {
+            major = 0;
+            minor = 0;
+            patch = 0;
+            if (string.IsNullOrEmpty(raw)) return false;
+            string s = raw.Trim();
+            if (s.StartsWith("v", StringComparison.OrdinalIgnoreCase)) s = s.Substring(1);
+            int cut = s.IndexOfAny(new char[] { '-', '+' });
+            if (cut >= 0) s = s.Substring(0, cut);
+            string[] parts = s.Split('.');
+            if (parts.Length < 2) return false;
+            if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out major)) return false;
+            if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out minor)) return false;
+            if (parts.Length >= 3)
+            {
+                if (!int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out patch)) return false;
+            }
+            return major >= 0 && minor >= 0 && patch >= 0;
+        }
+
+        private static bool IsNewerVersion(string currentRaw, string latestRaw)
+        {
+            int cmaj, cmin, cpat;
+            int lmaj, lmin, lpat;
+            if (!TryParseSemVer3(currentRaw, out cmaj, out cmin, out cpat)) return false;
+            if (!TryParseSemVer3(latestRaw, out lmaj, out lmin, out lpat)) return false;
+            if (lmaj != cmaj) return lmaj > cmaj;
+            if (lmin != cmin) return lmin > cmin;
+            return lpat > cpat;
+        }
+
+        private string FetchLatestReleaseTag()
+        {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(RELEASES_LATEST_URL);
+            req.Method = "HEAD";
+            req.AllowAutoRedirect = false;
+            req.UserAgent = "NaverWeatherWidget/" + _app.GetCurrentVersionString();
+            req.Timeout = 8000;
+            req.ReadWriteTimeout = 8000;
+            req.KeepAlive = false;
+
+            string location = "";
+            try
+            {
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    location = resp.Headers["Location"] ?? "";
+                }
+            }
+            catch (WebException wex)
+            {
+                HttpWebResponse errResp = wex.Response as HttpWebResponse;
+                if (errResp != null)
+                {
+                    try { location = errResp.Headers["Location"] ?? ""; }
+                    finally { errResp.Close(); }
+                }
+                if (string.IsNullOrEmpty(location)) throw;
+            }
+
+            if (string.IsNullOrEmpty(location)) return "";
+            const string marker = "/releases/tag/";
+            int idx = location.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return "";
+            string tag = location.Substring(idx + marker.Length);
+            int qIdx = tag.IndexOfAny(new char[] { '?', '#' });
+            if (qIdx >= 0) tag = tag.Substring(0, qIdx);
+            return Uri.UnescapeDataString(tag.Trim().TrimEnd('/'));
+        }
+
+        private void PostShowUpdateModal(string currentVer, string latestTag, string url, bool skipped)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (!_webReady || _webView == null || _webView.CoreWebView2 == null) return;
+                    Dictionary<string, object> msg = new Dictionary<string, object>();
+                    msg["type"] = "showUpdateModal";
+                    msg["current"] = currentVer;
+                    msg["latest"] = latestTag;
+                    msg["url"] = url;
+                    msg["skipped"] = skipped;
+                    _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(msg));
+                });
+            }
+            catch { }
+        }
+
+        private void NotifyUpdateMessage(string text, bool isError, bool isManual)
+        {
+            if (this.Visible && !this.IsDisposed && _jsReady)
+            {
+                PostToast(text, isError);
+            }
+            else if (isManual)
+            {
+                bool en = (_app.Config.lang == "en");
+                _app.ShowTrayNotice(en ? "Naver Weather" : "네이버 날씨", text);
+            }
+        }
+
+        private void CheckForUpdatesAsync(bool isManual)
+        {
+            if (_updateCheckBusy) return;
+            if (!isManual && !string.IsNullOrEmpty(_app.Config.lastUpdateCheckUtc))
+            {
+                DateTime lastUtc;
+                if (DateTime.TryParseExact(_app.Config.lastUpdateCheckUtc, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out lastUtc))
+                {
+                    if ((DateTime.UtcNow - lastUtc).TotalHours < 24.0) return;
+                }
+            }
+            _updateCheckBusy = true;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string curVer = _app.GetCurrentVersionString();
+                    string latestTag = FetchLatestReleaseTag();
+                    _app.Config.lastUpdateCheckUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+                    _app.SaveConfig();
+
+                    bool newer = !string.IsNullOrEmpty(latestTag) && IsNewerVersion(curVer, latestTag);
+                    _app.Log("weather", "update_check_ok current=" + curVer + " latest=" + latestTag + " newer=" + newer + " manual=" + isManual);
+
+                    bool en = (_app.Config.lang == "en");
+                    if (newer)
+                    {
+                        _availableUpdateTag = latestTag;
+                        _availableUpdateUrl = RELEASES_TAG_PREFIX + Uri.EscapeDataString(latestTag);
+                        if (isManual && string.Equals(_app.Config.skippedUpdateVersion, latestTag, StringComparison.OrdinalIgnoreCase))
+                        {
+                            _app.Config.skippedUpdateVersion = "";
+                            _app.SaveConfig();
+                        }
+                        if (!this.IsDisposed && this.IsHandleCreated)
+                        {
+                            this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(); });
+                        }
+                        bool skipped = string.Equals(_app.Config.skippedUpdateVersion, latestTag, StringComparison.OrdinalIgnoreCase);
+                        if (isManual || !skipped)
+                        {
+                            if (this.Visible && !this.IsDisposed && _jsReady)
+                            {
+                                PostShowUpdateModal(curVer, latestTag, _availableUpdateUrl, skipped);
+                            }
+                            else if (isManual)
+                            {
+                                string msg = en
+                                    ? ("New version " + latestTag + " available")
+                                    : ("새 버전 " + latestTag + "이 있습니다");
+                                _app.ShowTrayNotice(en ? "Naver Weather" : "네이버 날씨", msg);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        _availableUpdateTag = "";
+                        _availableUpdateUrl = "";
+                        if (!this.IsDisposed && this.IsHandleCreated)
+                        {
+                            this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(); });
+                        }
+                        if (isManual)
+                        {
+                            string okMsg = en
+                                ? ("You're up to date (v" + curVer + ")")
+                                : ("최신 버전입니다 (v" + curVer + ")");
+                            NotifyUpdateMessage(okMsg, false, true);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _app.Log("weather", "warn update_check: " + ex.Message);
+                    if (isManual)
+                    {
+                        bool en = (_app.Config.lang == "en");
+                        NotifyUpdateMessage(en ? "Could not check for updates" : "업데이트를 확인할 수 없어요", true, true);
+                    }
+                }
+                finally
+                {
+                    _updateCheckBusy = false;
+                }
+            });
         }
 
         private void FetchWeatherAsync(PlaceRequest targetReq, bool isAuto, bool force, bool isStartup)
