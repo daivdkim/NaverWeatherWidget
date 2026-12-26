@@ -20,7 +20,7 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 
 ### 방법 1: Windows 설치 파일 (`setup.exe`, 권장)
 
-`NaverWeatherWidget-v1.1.1-setup.exe`를 받아 실행합니다.
+`NaverWeatherWidget-v1.1.2-setup.exe`를 받아 실행합니다.
 
 - 관리자 권한 없이 현재 사용자 폴더(`%LOCALAPPDATA%\Programs\NaverWeatherWidget`)에 설치됩니다.
 - 시작 메뉴 바로가기를 기본 생성하며, 바탕화면 바로가기 및 설치 후 바로 실행 옵션을 선택할 수 있습니다.
@@ -32,13 +32,16 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 
 ### 방법 2: 포터블 ZIP
 
-`NaverWeatherWidget-v1.1.1-win-x64.zip`을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
+`NaverWeatherWidget-v1.1.2-win-x64.zip`을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.2-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
+
+- **ZIP 버전 업데이트**: 트레이 메뉴에서 실행 중인 위젯을 먼저 종료한 뒤, 새 ZIP을 기존에 쓰던 폴더에 덮어씌워 압축을 풀면 `bin\config.json`과 `userdata\`가 유지됩니다.
+- **ZIP에서 설치용(`setup.exe`)으로 옮기기**: 위젯을 종료한 뒤 `setup.exe`로 설치하고(마지막에 실행됐으면 다시 종료), 기존 ZIP 폴더의 `bin\config.json`을 `%LOCALAPPDATA%\Programs\NaverWeatherWidget\bin\config.json`으로 복사하세요(필요하면 `userdata\` 폴더도 함께 복사).
 
 실행하면 주 모니터 우측 하단 근처에 위젯이 나타나고 시스템 트레이 아이콘이 등록되며, 기본 지역(`Seoul`, 최초 설치 시 영어 기본값)의 날씨를 불러옵니다. 좌측 상단 지역명을 클릭하면 국내 시·구·동이나 해외 도시를 검색할 수 있으며, 자동완성 드롭다운(최대 5개, 주·국가 표시) 또는 `Portland, ME`·`London, CA`처럼 쉼표를 붙인 검색으로 동명이인 도시도 정확하게 선택할 수 있습니다.
 
@@ -87,14 +90,14 @@ build.cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
 ```
 
-`bin\NaverWeatherWidget.exe` 파일 버전에서 버전을 자동으로 읽어(없으면 `build.cmd` 실행), 포함 파일 목록을 검증한 뒤 `installer\WeatherWidget.iss`로 `dist\NaverWeatherWidget-v1.1.1-setup.exe`를 만들고 SHA-256 해시를 출력합니다.
+`bin\NaverWeatherWidget.exe` 파일 버전에서 버전을 자동으로 읽어(없으면 `build.cmd` 실행), 포함 파일 목록을 검증한 뒤 `installer\WeatherWidget.iss`로 `dist\NaverWeatherWidget-v1.1.2-setup.exe`를 만들고 SHA-256 해시를 출력합니다.
 
 **포터블 ZIP:**
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.2
 ```
 
-실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.1-win-x64.zip`을 생성합니다. 두 파일을 GitHub Releases에 첨부하면 됩니다.
+실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.2-win-x64.zip`을 생성합니다. 두 파일을 GitHub Releases에 첨부하면 됩니다.
 
 ## 주요 기능 (Features)
 

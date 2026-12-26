@@ -14,7 +14,7 @@
 
 ; Build-time overrides passed by scripts/package-installer.ps1
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\stage"
@@ -73,6 +73,8 @@ english.WebView2MissingMsg=Microsoft Edge WebView2 Runtime is not installed on t
 korean.WebView2MissingMsg=이 PC에 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다.%n{#AppDisplayName} 실행에는 WebView2 런타임이 필요합니다.%n%n지금 Microsoft 공식 다운로드 페이지를 여시겠습니까?
 english.KeepOrDeleteSettingsMsg=Do you also want to delete saved settings, cache, logs, and browser data?%n(bin\config.json, bin\weather_cache.json, bin\widget.log, userdata\)%n%nChoose "No" to keep your settings for future reinstalls.
 korean.KeepOrDeleteSettingsMsg=저장된 설정, 캐시, 로그 및 브라우저 데이터도 함께 삭제할까요?%n(bin\config.json, bin\weather_cache.json, bin\widget.log, userdata\)%n%n재설치 시 설정을 유지하려면 "아니요"를 선택하세요.
+english.UpdateAutoStartMsg=Windows auto-start for {#AppDisplayName} is currently pointing to another location:%n%nCurrent: %1%nNew: %2%n%nDo you want to update it to the newly installed executable?
+korean.UpdateAutoStartMsg={#AppDisplayName}의 Windows 시작 시 자동 실행 항목이 다른 폴더를 가리키고 있습니다.%n%n현재 경로: %1%n새 설치 경로: %2%n%n새로 설치한 실행 파일로 변경할까요?
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcutTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -144,6 +146,36 @@ begin
     Result := Copy(T, 2, Length(T) - 2)
   else
     Result := T;
+end;
+
+procedure PromptUpdateAutoStartIfDifferent();
+var
+  RunVal: string;
+  CurrentExe: string;
+  ExpectedExe: string;
+begin
+  if WizardSilent() then
+    Exit;
+  if RegQueryStringValue(HKCU, RunKeyPath, '{#AppRunValueName}', RunVal) then
+  begin
+    CurrentExe := Trim(StripQuotes(RunVal));
+    ExpectedExe := ExpandConstant('{app}\bin\{#AppExeName}');
+    if (CurrentExe <> '') and (CompareText(CurrentExe, ExpectedExe) <> 0) then
+    begin
+      if MsgBox(FmtMessage(CustomMessage('UpdateAutoStartMsg'), [CurrentExe, ExpectedExe]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        RegWriteStringValue(HKCU, RunKeyPath, '{#AppRunValueName}', '"' + ExpectedExe + '"');
+      end;
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    PromptUpdateAutoStartIfDifferent();
+  end;
 end;
 
 procedure RemoveAutoStartIfMatchesInstallDir();

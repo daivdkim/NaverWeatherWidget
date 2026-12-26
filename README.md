@@ -20,7 +20,7 @@ Download the latest release from [GitHub Releases](https://github.com/daivdkim/N
 
 ### Option 1: Windows Installer (`setup.exe`, recommended)
 
-Download `NaverWeatherWidget-v1.1.1-setup.exe` and run it.
+Download `NaverWeatherWidget-v1.1.2-setup.exe` and run it.
 
 - Installs per-user under `%LOCALAPPDATA%\Programs\NaverWeatherWidget` (no administrator privileges required).
 - Creates a Start Menu shortcut by default, with optional Desktop shortcut and launch-after-install checkboxes.
@@ -32,13 +32,16 @@ Download `NaverWeatherWidget-v1.1.1-setup.exe` and run it.
 
 ### Option 2: Portable ZIP
 
-Download `NaverWeatherWidget-v1.1.1-win-x64.zip`, extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
+Download `NaverWeatherWidget-v1.1.2-win-x64.zip`, extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
 
 ```powershell
-Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
+Expand-Archive .\NaverWeatherWidget-v1.1.2-win-x64.zip -DestinationPath .\NaverWeatherWidget
 cd .\NaverWeatherWidget
 .\launch.cmd
 ```
+
+- **Updating the portable ZIP**: Quit the running widget first (from the system tray menu), then extract and overwrite the new ZIP into your existing folder so `bin\config.json` and `userdata\` are preserved.
+- **Migrating from ZIP to `setup.exe`**: Quit the widget, install `setup.exe` (close it if launched at the end), then copy your old `bin\config.json` to `%LOCALAPPDATA%\Programs\NaverWeatherWidget\bin\config.json` (you can also copy `userdata\` if you want to keep browser profile data).
 
 On launch, the widget appears near the bottom-right corner of your primary monitor, adds an icon to the Windows system tray, and fetches weather for `Seoul` in English by default. Click the location name at the top-left to search and switch to any Korean district or global city—an autocomplete dropdown lists up to 5 matching cities with state/region and country, and comma disambiguation (e.g., `Portland, ME`, `London, CA`) works when pressing `Enter` directly.
 
@@ -87,14 +90,14 @@ To produce a clean, distributable Windows installer (`setup.exe`) and portable a
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
 ```
 
-This reads the version directly from `bin\NaverWeatherWidget.exe` (building it if missing), audits the staged files, compiles `installer\WeatherWidget.iss`, creates `dist\NaverWeatherWidget-v1.1.1-setup.exe`, and prints its SHA-256 hash.
+This reads the version directly from `bin\NaverWeatherWidget.exe` (building it if missing), audits the staged files, compiles `installer\WeatherWidget.iss`, creates `dist\NaverWeatherWidget-v1.1.2-setup.exe`, and prints its SHA-256 hash.
 
 **Portable ZIP:**
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.2
 ```
 
-This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.1-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload both assets to GitHub Releases.
+This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.2-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload both assets to GitHub Releases.
 
 ## Features
 
