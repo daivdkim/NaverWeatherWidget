@@ -16,7 +16,23 @@ NaverWeatherWidget displays current weather conditions, hourly temperature trend
 
 ## Installing / Getting started
 
-Download the latest portable archive from [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases), extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
+Download the latest release from [GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases).
+
+### Option 1: Windows Installer (`setup.exe`, recommended)
+
+Download `NaverWeatherWidget-v1.1.1-setup.exe` and run it.
+
+- Installs per-user under `%LOCALAPPDATA%\Programs\NaverWeatherWidget` (no administrator privileges required).
+- Creates a Start Menu shortcut by default, with optional Desktop shortcut and launch-after-install checkboxes.
+- Supports **English** and **Korean**, checks for Microsoft Edge WebView2 Runtime, and keeps `bin\config.json` and `userdata\` intact when upgrading.
+- On uninstall, you are asked whether to delete saved settings (**No / keep** is the default).
+
+> [!NOTE]
+> Release binaries are not code-signed, so **Windows Defender SmartScreen** may show a warning ("Windows protected your PC"). Click **More info** → **Run anyway** to continue.
+
+### Option 2: Portable ZIP
+
+Download `NaverWeatherWidget-v1.1.1-win-x64.zip`, extract it to any folder, and run `launch.cmd` (or `bin\NaverWeatherWidget.exe`).
 
 ```powershell
 Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
@@ -64,13 +80,21 @@ If any of the three WebView2 DLLs is missing from `bin\`, `build.cmd` automatica
 
 ### Deploying / Publishing
 
-To produce a clean, distributable release archive without personal configuration, logs, or WebView2 profile data:
+To produce a clean, distributable Windows installer (`setup.exe`) and portable archive without personal configuration, logs, or WebView2 profile data:
 
+**Windows Installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php)):**
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
+```
+
+This reads the version directly from `bin\NaverWeatherWidget.exe` (building it if missing), audits the staged files, compiles `installer\WeatherWidget.iss`, creates `dist\NaverWeatherWidget-v1.1.1-setup.exe`, and prints its SHA-256 hash.
+
+**Portable ZIP:**
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
 ```
 
-This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.1-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload this zip as a GitHub Release asset.
+This builds `bin\NaverWeatherWidget.exe` if missing and creates `dist\NaverWeatherWidget-v1.1.1-win-x64.zip` containing the executable, WebView2 DLLs, `www\`, `assets\app.ico`, `launch.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and README files. Upload both assets to GitHub Releases.
 
 ## Features
 

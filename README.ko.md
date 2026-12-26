@@ -16,7 +16,23 @@ NaverWeatherWidget은 현재 날씨, 시간별 기온 곡선, 미세먼지·초�
 
 ## 설치 및 시작하기 (Installing / Getting started)
 
-[GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases)에서 최신 포터블 `.zip` 파일을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
+[GitHub Releases](https://github.com/daivdkim/NaverWeatherWidget/releases)에서 최신 버전을 다운로드하세요.
+
+### 방법 1: Windows 설치 파일 (`setup.exe`, 권장)
+
+`NaverWeatherWidget-v1.1.1-setup.exe`를 받아 실행합니다.
+
+- 관리자 권한 없이 현재 사용자 폴더(`%LOCALAPPDATA%\Programs\NaverWeatherWidget`)에 설치됩니다.
+- 시작 메뉴 바로가기를 기본 생성하며, 바탕화면 바로가기 및 설치 후 바로 실행 옵션을 선택할 수 있습니다.
+- **한국어/영어** 설치 화면을 지원하고, WebView2 런타임이 없으면 공식 다운로드 페이지를 안내하며, 새 버전으로 덮어 설치해도 `bin\config.json`과 `userdata\`를 유지합니다.
+- 삭제 시 설정 파일도 함께 지울지 물어보며, 기본값은 **아니요(남기기)**입니다.
+
+> [!NOTE]
+> 공개 배포 파일에는 코드 서명이 없으므로 실행 시 **Windows Defender SmartScreen** 경고("Windows의 PC 보호")가 뜰 수 있습니다. **추가 정보** → **실행**을 눌러 계속 진행하세요.
+
+### 방법 2: 포터블 ZIP
+
+`NaverWeatherWidget-v1.1.1-win-x64.zip`을 받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd`(또는 `bin\NaverWeatherWidget.exe`)를 실행하세요.
 
 ```powershell
 Expand-Archive .\NaverWeatherWidget-v1.1.1-win-x64.zip -DestinationPath .\NaverWeatherWidget
@@ -64,13 +80,21 @@ build.cmd
 
 ### 배포 / 패키징 (Deploying / Publishing)
 
-개인 설정, 로그, WebView2 프로필이 제외된 깨끗한 배포용 `.zip`을 만들려면 아래 스크립트를 실행합니다:
+개인 설정, 로그, WebView2 프로필이 제외된 깨끗한 설치 파일(`setup.exe`)과 포터블 `.zip`을 만들려면 아래 스크립트를 실행합니다:
 
+**Windows 설치 파일 ([Inno Setup 6](https://jrsoftware.org/isinfo.php) 필요):**
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-installer.ps1
+```
+
+`bin\NaverWeatherWidget.exe` 파일 버전에서 버전을 자동으로 읽어(없으면 `build.cmd` 실행), 포함 파일 목록을 검증한 뒤 `installer\WeatherWidget.iss`로 `dist\NaverWeatherWidget-v1.1.1-setup.exe`를 만들고 SHA-256 해시를 출력합니다.
+
+**포터블 ZIP:**
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.1.1
 ```
 
-실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.1-win-x64.zip`을 생성합니다. 이 파일을 GitHub Releases에 첨부하면 사용자가 빌드 없이 바로 실행할 수 있습니다.
+실행 파일이 없으면 `build.cmd`를 먼저 호출하고, `dist\NaverWeatherWidget-v1.1.1-win-x64.zip`을 생성합니다. 두 파일을 GitHub Releases에 첨부하면 됩니다.
 
 ## 주요 기능 (Features)
 
