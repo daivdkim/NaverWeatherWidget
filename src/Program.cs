@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("NaverWeatherWidget")]
 [assembly: AssemblyProduct("NaverWeatherWidget")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace NaverWeatherWidget
 {
@@ -61,6 +61,8 @@ namespace NaverWeatherWidget
         public string unit = "c"; // "c" | "f"
         public string skippedUpdateVersion = "";
         public string lastUpdateCheckUtc = "";
+        public string availableUpdateVersion = "";
+        public string promptedUpdateVersion = "";
         public WeatherConfig weather = new WeatherConfig();
     }
 
@@ -185,7 +187,7 @@ namespace NaverWeatherWidget
             }
             catch { }
             DevToolsEnabled = devTools;
-            Log("app", "start standalone weather v1.2.0 root=" + RootDir + " devtools=" + DevToolsEnabled);
+            Log("app", "start standalone weather v1.2.1 root=" + RootDir + " devtools=" + DevToolsEnabled);
 
             _formIconObj = LoadAppIcon(SystemInformation.IconSize);
             _trayIconObj = LoadAppIcon(SystemInformation.SmallIconSize);
@@ -529,7 +531,7 @@ namespace NaverWeatherWidget
                 }
             }
             catch { }
-            return "1.2.0";
+            return "1.2.1";
         }
 
         public void ShowTrayNotice(string title, string text)
@@ -673,6 +675,8 @@ namespace NaverWeatherWidget
                         if (cfg.unit != "f") cfg.unit = "c";
                         if (cfg.skippedUpdateVersion == null) cfg.skippedUpdateVersion = "";
                         if (cfg.lastUpdateCheckUtc == null) cfg.lastUpdateCheckUtc = "";
+                        if (cfg.availableUpdateVersion == null) cfg.availableUpdateVersion = "";
+                        if (cfg.promptedUpdateVersion == null) cfg.promptedUpdateVersion = "";
                         if (cfg.weather == null) cfg.weather = new WeatherConfig();
                         if (cfg.weather.displayName == null) cfg.weather.displayName = "";
                         if (string.IsNullOrEmpty(cfg.weather.place)) cfg.weather.place = (cfg.lang == "ko") ? "서울" : "Seoul";

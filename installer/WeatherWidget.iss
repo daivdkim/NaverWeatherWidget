@@ -14,7 +14,7 @@
 
 ; Build-time overrides passed by scripts/package-installer.ps1
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.2.1"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\stage"
@@ -162,7 +162,7 @@ begin
     ExpectedExe := ExpandConstant('{app}\bin\{#AppExeName}');
     if (CurrentExe <> '') and (CompareText(CurrentExe, ExpectedExe) <> 0) then
     begin
-      if MsgBox(FmtMessage(CustomMessage('UpdateAutoStartMsg'), [CurrentExe, ExpectedExe]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      if MsgBox(FmtMessage(CustomMessage('UpdateAutoStartMsg'), [CurrentExe, ExpectedExe]), mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES then
       begin
         RegWriteStringValue(HKCU, RunKeyPath, '{#AppRunValueName}', '"' + ExpectedExe + '"');
       end;

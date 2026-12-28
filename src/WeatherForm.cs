@@ -73,6 +73,8 @@ namespace NaverWeatherWidget
         private volatile bool _updateCheckBusy = false;
         private string _availableUpdateTag = "";
         private string _availableUpdateUrl = "";
+        private System.Windows.Forms.Timer _startupUpdateTimer;
+        private System.Windows.Forms.Timer _updateTimer;
         private DateTime _lastFetchUtc = DateTime.MinValue;
         private string _lastWeatherJson = "";
         private string _lastWeatherSource = "naver";
@@ -136,6 +138,8 @@ namespace NaverWeatherWidget
             this.TopMost = cfg.topMost;
 
             InitWebViewControl();
+            RestoreSavedUpdateState();
+            InitUpdateTimers();
             _app.Log("weather", "init x=" + this.Left + " y=" + this.Top + " w=" + this.Width + " h=" + this.Height + " place=" + cfg.place + " topMost=" + this.TopMost + " lang=" + _app.Config.lang + " provider=" + _app.Config.provider + " unit=" + _app.Config.unit);
 
             this.Load += OnWidgetLoad;
@@ -222,7 +226,17 @@ namespace NaverWeatherWidget
 
         protected override void OnWidgetShutdown()
         {
+            StopUpdateTimers();
             _app.Log("weather", "exit");
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                StopUpdateTimers();
+            }
+            base.Dispose(disposing);
         }
 
         private async void OnWidgetLoad(object sender, EventArgs e)
@@ -255,16 +269,6 @@ namespace NaverWeatherWidget
                 core.Navigate("https://naverweather.local/index.html");
 
                 FetchWeatherAsync(CreateSavedPlaceRequest(), false, true, true);
-
-                ThreadPool.QueueUserWorkItem(delegate
-                {
-                    try
-                    {
-                        Thread.Sleep(4000);
-                        CheckForUpdatesAsync(false);
-                    }
-                    catch { }
-                });
             }
             catch (Exception ex)
             {
@@ -386,6 +390,7 @@ namespace NaverWeatherWidget
                     if (!string.IsNullOrEmpty(_availableUpdateTag))
                     {
                         _app.Config.skippedUpdateVersion = _availableUpdateTag;
+                        _app.Config.promptedUpdateVersion = _availableUpdateTag;
                         _app.SaveConfig();
                         _app.Log("weather", "skip_update " + _availableUpdateTag);
                         PushStateSnapshot();
@@ -1915,6 +1920,75 @@ namespace NaverWeatherWidget
             return wObj;
         }
 
+        private void RestoreSavedUpdateState()
+        {
+            string curVer = _app.GetCurrentVersionString();
+            bool dirty = false;
+            string savedAvail = (_app.Config.availableUpdateVersion ?? "").Trim();
+            if (!string.IsNullOrEmpty(savedAvail))
+            {
+                if (IsNewerVersion(curVer, savedAvail))
+                {
+                    _availableUpdateTag = savedAvail;
+                    _availableUpdateUrl = RELEASES_TAG_PREFIX + Uri.EscapeDataString(savedAvail);
+                }
+                else
+                {
+                    _app.Config.availableUpdateVersion = "";
+                    dirty = true;
+                }
+            }
+            string savedPrompted = (_app.Config.promptedUpdateVersion ?? "").Trim();
+            if (!string.IsNullOrEmpty(savedPrompted) && !IsNewerVersion(curVer, savedPrompted))
+            {
+                _app.Config.promptedUpdateVersion = "";
+                dirty = true;
+            }
+            if (dirty) _app.SaveConfig();
+        }
+
+        private void InitUpdateTimers()
+        {
+            StopUpdateTimers();
+            _startupUpdateTimer = new System.Windows.Forms.Timer();
+            _startupUpdateTimer.Interval = 4000;
+            _startupUpdateTimer.Tick += delegate
+            {
+                System.Windows.Forms.Timer t = _startupUpdateTimer;
+                _startupUpdateTimer = null;
+                if (t != null)
+                {
+                    try { t.Stop(); t.Dispose(); } catch { }
+                }
+                if (!this.IsDisposed) CheckForUpdatesAsync(false);
+            };
+            _startupUpdateTimer.Start();
+
+            _updateTimer = new System.Windows.Forms.Timer();
+            _updateTimer.Interval = 6 * 60 * 60 * 1000;
+            _updateTimer.Tick += delegate
+            {
+                if (!this.IsDisposed) CheckForUpdatesAsync(false);
+            };
+            _updateTimer.Start();
+        }
+
+        private void StopUpdateTimers()
+        {
+            if (_startupUpdateTimer != null)
+            {
+                System.Windows.Forms.Timer t = _startupUpdateTimer;
+                _startupUpdateTimer = null;
+                try { t.Stop(); t.Dispose(); } catch { }
+            }
+            if (_updateTimer != null)
+            {
+                System.Windows.Forms.Timer t = _updateTimer;
+                _updateTimer = null;
+                try { t.Stop(); t.Dispose(); } catch { }
+            }
+        }
+
         public void CheckForUpdatesNow(bool isManual)
         {
             CheckForUpdatesAsync(isManual);
@@ -2044,10 +2118,21 @@ namespace NaverWeatherWidget
                 {
                     string curVer = _app.GetCurrentVersionString();
                     string latestTag = FetchLatestReleaseTag();
-                    _app.Config.lastUpdateCheckUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
-                    _app.SaveConfig();
+                    int lmaj, lmin, lpat;
+                    if (string.IsNullOrEmpty(latestTag) || !TryParseSemVer3(latestTag, out lmaj, out lmin, out lpat))
+                    {
+                        _app.Log("weather", "warn update_check_empty_tag raw=" + (latestTag ?? ""));
+                        if (isManual)
+                        {
+                            bool enErr = (_app.Config.lang == "en");
+                            NotifyUpdateMessage(enErr ? "Could not check for updates" : "업데이트를 확인할 수 없어요", true, true);
+                        }
+                        return;
+                    }
 
-                    bool newer = !string.IsNullOrEmpty(latestTag) && IsNewerVersion(curVer, latestTag);
+                    _app.Config.lastUpdateCheckUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+                    bool newer = IsNewerVersion(curVer, latestTag);
                     _app.Log("weather", "update_check_ok current=" + curVer + " latest=" + latestTag + " newer=" + newer + " manual=" + isManual);
 
                     bool en = (_app.Config.lang == "en");
@@ -2055,20 +2140,24 @@ namespace NaverWeatherWidget
                     {
                         _availableUpdateTag = latestTag;
                         _availableUpdateUrl = RELEASES_TAG_PREFIX + Uri.EscapeDataString(latestTag);
+                        _app.Config.availableUpdateVersion = latestTag;
                         if (isManual && string.Equals(_app.Config.skippedUpdateVersion, latestTag, StringComparison.OrdinalIgnoreCase))
                         {
                             _app.Config.skippedUpdateVersion = "";
-                            _app.SaveConfig();
                         }
+                        _app.SaveConfig();
                         if (!this.IsDisposed && this.IsHandleCreated)
                         {
                             this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(); });
                         }
                         bool skipped = string.Equals(_app.Config.skippedUpdateVersion, latestTag, StringComparison.OrdinalIgnoreCase);
-                        if (isManual || !skipped)
+                        bool alreadyPrompted = string.Equals(_app.Config.promptedUpdateVersion, latestTag, StringComparison.OrdinalIgnoreCase);
+                        if (isManual || (!skipped && !alreadyPrompted))
                         {
                             if (this.Visible && !this.IsDisposed && _jsReady)
                             {
+                                _app.Config.promptedUpdateVersion = latestTag;
+                                _app.SaveConfig();
                                 PostShowUpdateModal(curVer, latestTag, _availableUpdateUrl, skipped);
                             }
                             else if (isManual)
@@ -2084,6 +2173,12 @@ namespace NaverWeatherWidget
                     {
                         _availableUpdateTag = "";
                         _availableUpdateUrl = "";
+                        _app.Config.availableUpdateVersion = "";
+                        if (!string.IsNullOrEmpty(_app.Config.promptedUpdateVersion) && !IsNewerVersion(curVer, _app.Config.promptedUpdateVersion))
+                        {
+                            _app.Config.promptedUpdateVersion = "";
+                        }
+                        _app.SaveConfig();
                         if (!this.IsDisposed && this.IsHandleCreated)
                         {
                             this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(); });
